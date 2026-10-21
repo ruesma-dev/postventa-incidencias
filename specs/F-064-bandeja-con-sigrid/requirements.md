@@ -18,16 +18,20 @@
 > filtros en pantalla**; Q-3 criterios; **Q-4 no bloquea: aviso y segundo
 > clic**; Q-5 ruta aparte; **Q-6 los datos personales se enseñan en la
 > página**, nunca en consola, almacenamiento, logs ni repositorio; Q-7, Q-8,
-> Q-9 y Q-10 como se recomendaban. **Pendientes del OK del humano: N-1 a
-> N-3** de F-065 (§14.2), de las que dependen R54, R55 y R60.
+> Q-9 y Q-10 como se recomendaban; y las que derivan de ellas en F-065
+> (§14.2), **aprobadas también el 2026-10-21**: N-1 una sola lectura con el
+> techo de la pasarela (llegan todas las reclamaciones de la obra de una vez),
+> N-2 la «descripción parecida» y **N-3 todo en el listado, una sola ruta**: los
+> datos personales viajan con cada reclamación para poder **buscar y filtrar
+> por propietario o teléfono** en la página; no hay ficha bajo demanda.
 
 ## 0 · De dónde sale
 
 Petición del humano (2026-10-20): «en la bandeja de revisión deberán poder
 verse tanto las incidencias que queremos importar que salen del Excel, como
 las que ya hay en Sigrid y si hay conflictos entre ellas». F-065 sirve las
-reclamaciones de la obra y los hallazgos (`GET /api/revision/sigrid`) y la
-ficha de una reclamación (`GET /api/revision/sigrid/reclamacion`); esta ficha
+reclamaciones de la obra, con sus datos (también los personales de su R33), y
+los hallazgos, en **una sola ruta** (`GET /api/revision/sigrid`); esta ficha
 los enseña en `bandeja.html`, junto a la revisión de F-038, que no cambia.
 
 ## 1 · La carga
@@ -59,18 +63,23 @@ respuesta (Q-7, aprobada el 2026-10-21).
 respuesta, de solo lectura, marcadas «Sigrid · solo lectura»: código, estado
 legible («Sin atender», «Pendiente», «Terminada», «Cerrada», «No procede»; un
 código desconocido, tal cual), fecha, unidad (el nombre del catálogo de la
-página si la unidad está en él; si no, el código), ubicación, oficio, tipo y
-descripción; las emparejadas, «Volcada desde el portal». Pagina en el navegador
-de 100 en 100 con «Ver más». **Ningún** botón, enlace ni formulario que
-escriba. *(Depende de N-1 de F-065.)*
+página si la unidad está en él; si no, el código), ubicación, oficio, tipo,
+descripción, **propietario** y **persona que reclama**; las emparejadas,
+«Volcada desde el portal». Pagina en el navegador de 100 en 100 con «Ver más».
+**Ningún** botón, enlace ni formulario que escriba. *(N-1 de F-065: llegan
+todas en una respuesta.)*
 
 **R55.** *(Q-2, aprobada el 2026-10-21.)* La vista «Ya en Sigrid» debe tener
 **filtros en pantalla**, aplicados en el navegador sobre lo ya leído y sin
 volver a pedir nada: **estado** (varios a la vez; por omisión, todos), **fecha
-desde** y **fecha hasta**, **unidad**, **oficio**, **tipo**, **texto** (busca
-en código, ubicación y descripción, sin tildes ni mayúsculas), **«solo volcadas
+desde** y **fecha hasta**, **unidad**, **oficio**, **tipo**, **persona**
+(busca en propietario, persona que reclama y persona de contacto), **teléfono**
+(compara solo las cifras, en todos los teléfonos de la reclamación y de sus
+personas: «000 00 00 00» encuentra «000000000»), **correo** (en los de avisos y
+de las personas, sin mayúsculas), **texto** (en código, ubicación, descripción
+corta y larga, motivo y solución, sin tildes ni mayúsculas), **«solo volcadas
 desde el portal»** y **«solo con conflicto o aviso»**; un recuento «N de M» y
-«Quitar filtros». *(Depende de N-1 de F-065.)*
+«Quitar filtros». *(N-1 y N-3 de F-065.)*
 
 **R56.** Cada tarjeta de la bandeja con hallazgos debe enseñar **una línea por
 hallazgo**, compuesta por una única función pura (`lineaDeHallazgo`), con
@@ -102,20 +111,19 @@ podido mirar.
 conflictos pueden haber cambiado» y **no** volver a leer Sigrid sin un clic
 (Q-8, aprobada el 2026-10-21).
 
-## 4 · La ficha de una reclamación (Q-6, aprobada; N-3 de F-065)
+## 4 · La ficha de una reclamación (Q-6 y N-3 de F-065, aprobadas el 2026-10-21)
 
-**R60.** Cada reclamación de «Ya en Sigrid» y de «Conflictos» debe ofrecer
-**«Ver ficha de Sigrid»**, que pide
-`GET /api/revision/sigrid/reclamacion?obra=&cod=` **solo al pulsarlo** y enseña
-lo que devuelva —descripción larga, motivo, urgencia, propietario, persona que
-reclama y de contacto con sus teléfonos y correos, y lo demás de la ficha—, de
-solo lectura, con un aviso «Datos personales: no los copies fuera de Sigrid».
-*(Depende de N-3.)*
+**R60.** Cada reclamación de «Ya en Sigrid» y de «Conflictos» debe poder
+**desplegar su ficha** con lo que ya trae la respuesta —descripción larga,
+motivo, urgencia, forma de comunicación, fecha prevista, solución, clase,
+teléfonos y correo de avisos, propietario, persona que reclama y persona de
+contacto con sus teléfonos y correos—, de solo lectura, **sin pedir nada al
+servidor**, con un aviso «Datos personales: no los copies fuera de Sigrid». Un
+campo sin valor no se pinta.
 
-**R61.** La ficha abierta debe vivir **solo en memoria** mientras está
-abierta: al cerrarla, cambiar de obra o recargar, se descarta; no se guarda en
-el almacenamiento del navegador, no se reutiliza entre aperturas (cada «Ver
-ficha» vuelve a pedirla) y sus errores (404, 409, 503) tienen texto propio.
+**R61.** Los datos de Sigrid —la lista, las fichas y los filtros con texto—
+deben vivir **solo en memoria**: al cambiar de obra o recargar, se descartan;
+no se guardan en el almacenamiento del navegador ni en la URL.
 
 ## 5 · Seguridad y forma
 
@@ -129,9 +137,9 @@ estado del panel, la ficha y la doble confirmación debe vivir en un módulo
 **puro** (`js/sigrid_bandeja.js`) probado con `node --test`; el HTML no lee la
 respuesta cruda.
 
-**R64.** `js/api.js` debe ganar **dos** funciones de lectura,
-`sigridDeLaBandeja(obra)` y `fichaDeSigrid(obra, cod)`, con reintentos de
-lectura y el mensaje del servicio; ninguna otra ruta nueva.
+**R64.** `js/api.js` debe ganar **una** función de lectura,
+`sigridDeLaBandeja(obra)`, con reintentos de lectura y el mensaje del
+servicio; ninguna otra ruta nueva.
 
 **R65.** `bandeja.html` no debe nombrar ninguna ruta de escritura nueva, ni
 llamar a la pasarela, ni a `POST /api/revision/normalizar`; las acciones siguen

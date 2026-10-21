@@ -2,9 +2,10 @@
 # F-065 · Las reclamaciones de Sigrid en la revisión, en el backend — Tareas
 
 > Tramo A de la spec conjunta de F-064 (Q-1, aprobada por el humano el
-> 2026-10-21). **Q-1 a Q-10 aprobadas el 2026-10-21; N-1 a N-3 (`design.md`
-> §14.2) esperan el OK del humano** antes del Bloque A2 (y T-A0 puede
-> moverlas).
+> 2026-10-21). **Spec aprobada por el humano el 2026-10-21**: Q-1 a Q-10 y
+> N-1 a N-3 (`design.md` §14). T-A0 puede mover el umbral de N-2, la columna de
+> fecha o activar la lectura por trozos de N-1: si lo hace, se enmienda la spec
+> antes del Bloque A2.
 >
 > Rama `feature/F-065-revision-sigrid-backend` desde `dev`, base fija anotada
 > en `progress/impl_F-065.md` (la usan la guarda de alcance y la mutación).
@@ -26,14 +27,14 @@
   ni `partes-reclamacion`, ni `concepto-grafico`); todos los valores por `?`;
   ningún valor de pasarela, base, clave ni obra en el texto; ningún
   `Write-Host` de una columna de texto (`cod`, `res`, `resubi`, `valt`, `tex`,
-  `nom`, `tel`, `ele`…) ni de una fila: solo recuentos, sí/no y segundos
-  (R29); las consultas no nombran `dni`, `esiglog`, `esigpas`, `clamai` ni
+  `nom`, `tel`, `ele`…) ni de una fila: solo recuentos, bytes y segundos
+  (R29); la consulta no nombra `dni`, `esiglog`, `esigpas`, `clamai` ni
   direcciones. | Verificación: `python -m pytest tests/test_f065_scripts_infra.py` (desde `services/postventa-api`) en **rojo**, traza en `progress/impl_F-065.md`
-- [ ] **T2**: el script (R29), con los dos SQL de `design.md` §3 en
-  here-strings; `-CodigoObra` (con y sin ceros, como el 28), `-MaxFilas 20000`,
-  `-Cod` opcional para la ficha; los recuentos de R29, con el parecido de §5.3
-  aproximado en PowerShell (dicho en la ayuda); los bytes de la respuesta y los
-  segundos; y si la pasarela aceptó la consulta. | Verificación: `python -m pytest tests/test_f065_scripts_infra.py` en verde
+- [ ] **T2**: el script (R29), con el SQL de `design.md` §3 en un
+  here-string; `-CodigoObra` (con y sin ceros, como el 28) y `-MaxFilas 500000`;
+  los recuentos de R29, con el parecido de §5.3 aproximado en PowerShell (dicho
+  en la ayuda); los bytes de la respuesta con todos los campos y los de R33
+  aparte, `truncated` y los segundos; y si la pasarela aceptó la consulta. | Verificación: `python -m pytest tests/test_f065_scripts_infra.py` en verde
 
 **Parar. Review del Bloque A1.**
 
@@ -41,15 +42,16 @@
   ```
   powershell -ExecutionPolicy Bypass -File infra\29_reclamaciones_obra_sigrid.ps1 -CodigoObra 0677 -SigridBaseUrl <raíz de la pasarela> -SigridBaseDatos ruesma
   powershell -ExecutionPolicy Bypass -File infra\29_reclamaciones_obra_sigrid.ps1 -CodigoObra 0626 -SigridBaseUrl <raíz de la pasarela> -SigridBaseDatos ruesma
-  powershell -ExecutionPolicy Bypass -File infra\29_reclamaciones_obra_sigrid.ps1 -CodigoObra 0626 -Cod <código RS de una reclamación de la 0626> -SigridBaseUrl <raíz de la pasarela> -SigridBaseDatos ruesma
   ```
-  Anotar en `progress/impl_F-065.md` **solo recuentos, sí/no y segundos**:
-  filas frente a 20.000, bytes, segundos, si la pasarela aceptó el
-  `OUTER APPLY`, la población por estado y antigüedad, por unidad, el ruido de
-  R14 y los pares con parecido 40/50/60, `con.fec` frente a `rcp.fec`, y qué
-  campos de la ficha vienen rellenos. Con eso el líder lleva al humano N-1
-  (¿hace falta paginar?), N-2 (¿umbral 50?) y la columna de fecha; si alguno
-  cambia, se enmienda la spec **antes** del Bloque A2. |
+  Anotar en `progress/impl_F-065.md` **solo recuentos, bytes y segundos**:
+  filas y `truncated`, **bytes de la respuesta de la 0677 con todos los campos
+  de R33** (y cuántos son de R33), segundos, si la pasarela aceptó el
+  `OUTER APPLY`, la población por estado y antigüedad, por unidad, cuántas
+  traen cada campo de R33, el ruido de R14 y los pares con parecido 40/50/60, y
+  `con.fec` frente a `rcp.fec`. Con eso el líder lleva al humano si hace falta
+  leer por trozos (N-1: más de ≈ 10 s), si el umbral 50 se queda (N-2) y la
+  columna de fecha; si alguno cambia, se enmienda la spec **antes** del Bloque
+  A2. |
   Verificación: MANUAL (humano)
 
 ## Bloque A2 · El dominio puro
@@ -63,7 +65,7 @@
   severidades, sin corte de fecha, un estado desconocido contado), R18 (tope
   10, orden y total), R21, R36 (tildes, mayúsculas, puntuación, plural, palabras
   vacías, menos de 3 letras, cifras) y los ejemplos E1–E13 de `design.md` §5.4
-  tal cual; y que el cruce es por unidad (una obra de 20.000 reclamaciones y
+  tal cual; y que el cruce es por unidad (una obra de 50.000 reclamaciones y
   10.000 incidencias se cruza en un tiempo acotado). Sin red, sin base, sin
   reloj. | Verificación: `python -m pytest tests/test_f065_dominio.py` en **rojo**, traza en el informe
 - [ ] **T4**: `domain/models/sigrid_bandeja.py` (`design.md` §10.1), sin tocar
@@ -75,14 +77,15 @@
 ## Bloque A3 · Las consultas y el adaptador
 
 - [ ] **T5**: tests RED (`tests/test_f065_consulta.py`,
-  `tests/test_f065_adaptador.py`): los dos SQL carácter a carácter e
-  **idénticos** a los del script 29; los parámetros en orden; las columnas de
-  R6 en el listado y la lista cerrada de R33 en la ficha, y ninguna prohibida;
+  `tests/test_f065_adaptador.py`): el SQL carácter a carácter e **idéntico** al
+  del script 29; los parámetros en orden; las columnas de R6 y la lista cerrada
+  de R33, y ninguna prohibida (`dni`, `esiglog`, `esigpas`, `clamai`,
+  direcciones, `per.tex`);
   el mapeo (columnas exactas, `obra_ref` y `cod` obligatorios, `YYYYMMDD` a
   fecha, `0` a nulo, un entero imposible a error **sin la fila**); las filas
   sin valores en su `repr` (R40); el adaptador: puerta de entorno sin abrir
-  conexión (R2), `max_rows` 20.000 en el listado y 2 en la ficha, techo y
-  `truncated` (R8), reintento de lo transitorio, solo `/api/sql/read` (R27), y
+  conexión (R2), `max_rows` 500.000, y 409 con `truncated` **o** al techo, 503
+  con una respuesta mal formada (R8), reintento de lo transitorio, solo `/api/sql/read` (R27), y
   el log con obra, filas, techo y segundos y **nada más** (R25, R38). La
   fábrica, con sus dos puertas en orden. | Verificación: `python -m pytest tests/test_f065_consulta.py tests/test_f065_adaptador.py` en **rojo**, traza en el informe
 - [ ] **T6**: `domain/ports/reclamaciones_obra.py`,
@@ -102,19 +105,17 @@
   cruzar (R8), 409 `obra_ambigua` y 200 vacío (R9), 400 sin construir nada
   (R1), Sigrid antes que la base (R2), la forma de R20 y el orden de R21, nada
   de `oid`, correo, `ide` ni `obride` (R22), la traducción de R23 y la línea
-  `F-065 sigrid de la bandeja` sin textos ni códigos (R24); en la ficha, R32
-  (400 por `cod`, una lectura, sin base), R34 (200, 404, 409, 503) y su línea
-  sin el código ni datos (R38); `Cache-Control: no-store` en las dos y en
-  ninguna otra ruta (R35); que con una ficha inventada en el doble, **ningún**
-  registro de log de ninguna de las dos rutas contiene ninguno de sus valores
-  (R38); que nada se escribe en la base (R37: el doble de `RevisionPort` no
+  `F-065 sigrid de la bandeja` sin textos ni códigos y con los bytes (R24);
+  `Cache-Control: no-store` en esta y en ninguna otra ruta (R35); que con
+  fichas inventadas en el doble (R33), **ningún** registro de log de la ruta ni
+  del adaptador contiene ninguno de sus valores, tampoco con error (R38); que nada se escribe en la base (R37: el doble de `RevisionPort` no
   recibe ninguna escritura); que los ficheros de tests, `specs/` y `progress/`
   de F-065 solo traen correos `@ejemplo.invalid` (R39); y que el listado, el
   historial, las acciones, la normalización y el volcado responden y registran
   igual (R26: sus tests sin tocar). | Verificación: `python -m pytest tests/test_f065_aplicacion.py tests/test_f065_http.py tests/test_f065_datos_personales.py` en **rojo**, traza en el informe
 - [ ] **T8**: `application/pipelines/sigrid_bandeja.py`,
-  `interface_adapters/api/sigrid_bandeja.py`, los tres errores en
-  `errores.py`, las dos rutas y `_json_sin_cache` en `function_app.py` (con su
+  `interface_adapters/api/sigrid_bandeja.py`, `ReclamacionesSinVerificar` en
+  `errores.py`, la ruta y `_json_sin_cache` en `function_app.py` (con su
   párrafo de cabecera). | Verificación: los tres ficheros de T7 en verde y `python -m pytest` del servicio entero en verde
 - [ ] **T9**: la guarda de alcance (`tests/test_f065_alcance_cerrado.py`, base
   fija del tramo, como las de F-056/F-059/F-060): solo cambian los ficheros de
@@ -174,17 +175,15 @@
   Posventa, anotada por estado); en la 0626, `RS26.10/0074` sale emparejada y
   sin `volcada_no_encontrada`, y `RS26.09/0439` con `referencia_desconocida`.
   Anotar solo recuentos y códigos `RS`. | Verificación: MANUAL (humano)
-- [ ] **T-A14 · MANUAL (humano)**, la ficha y los errores, sin copiar ningún
-  valor a las notas:
+- [ ] **T-A14 · MANUAL (humano)**, la cabecera, los datos y los errores, sin
+  copiar ningún valor a las notas:
   ```
-  fetch('/api/revision/sigrid/reclamacion?obra=0626&cod=' + encodeURIComponent('RS26.10/0074')).then(r => { console.log(r.status, r.headers.get('cache-control')); return r.json(); }).then(d => console.log(Object.keys(d.ficha).filter(k => d.ficha[k] !== null)))
-  fetch('/api/revision/sigrid/reclamacion?obra=0626&cod=NOEXISTE').then(r => console.log(r.status))
+  fetch('/api/revision/sigrid?obra=0626').then(r => { console.log(r.status, r.headers.get('cache-control')); return r.json(); }).then(d => console.log(JSON.stringify(Object.keys(d.reclamaciones[0].ficha).map(k => [k, d.reclamaciones.filter(x => x.ficha[k] !== null).length]))))
   fetch('/api/revision/sigrid?obra=%25%25').then(r => console.log(r.status))
   ```
-  Pasa con `200 no-store` y la lista de **nombres** de campo rellenos, `404` y
-  `400`. | Verificación: MANUAL (humano)
-- [ ] **T-A15 · MANUAL (humano)**, tiempos y logs: diez cargas del listado de
-  la 0677 y tres fichas; en Application Insights (Logs):
+  Pasa con `200 no-store`, la lista de **nombres** de campo de R33 con cuántas
+  reclamaciones lo traen (sin ningún valor), y `400`. | Verificación: MANUAL (humano)
+- [ ] **T-A15 · MANUAL (humano)**, tiempos y logs: diez cargas de la 0677; en Application Insights (Logs):
   ```
   traces
   | where timestamp > ago(1h)
@@ -192,7 +191,7 @@
   | project timestamp, message
   | order by timestamp desc
   ```
-  Anotar p50 y máximo de las dos rutas y de `sigrid.leer`, y comprobar que
+  Anotar p50 y máximo de la ruta, de `sigrid.leer` y los bytes, y comprobar que
   **ninguna** línea lleva un texto, un nombre, un teléfono, un correo, una
   referencia, un código `RS` ni un `oid`. | Verificación: MANUAL (humano)
 - [ ] **T-A16 · MANUAL (humano)**, **después**: repetir T-A12; mismos

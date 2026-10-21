@@ -12,23 +12,19 @@
 > Rama `feature/F-065-revision-sigrid-backend`. Rigor **`critico`**: lee el ERP
 > de producción y sirve datos personales de clientes a la página.
 >
-> **Decisiones del humano del 2026-10-21** (`design.md` §14), cada una
-> «Aprobada por el humano el 2026-10-21»: **Q-1** dos tramos, este es F-065;
-> **Q-2** se leen **todas** las reclamaciones de la obra, de cualquier estado y
-> fecha, y se filtran en pantalla (el techo de 1.000 no vale: la 0677 tiene
-> ≈ 1.276); **Q-3** misma unidad + oficio + ubicación, el emparejamiento `PVI-`
-> con sus avisos de coherencia, y **misma unidad + descripción parecida**;
-> **Q-4** no bloquea: aviso y segundo clic en la página; **Q-5** ruta aparte;
-> **Q-6** los datos personales **sí** se enseñan en la página, nunca en logs,
-> ni en el repositorio, ni en nuestra base; **Q-7 a Q-10** como se
-> recomendaban.
->
-> **Pendiente del OK del humano: N-1 a N-3** (`design.md` §14.2), las tres
-> propuestas que derivan de Q-2, Q-3 y Q-6 y que el humano todavía no ha visto:
-> el volumen (una lectura con techo 20.000, sin cursor), la regla de
-> «descripción parecida» y la ficha de la reclamación bajo demanda. Los
-> requisitos de abajo están escritos con ellas; los que dependen de una lo
-> dicen.
+> **Spec aprobada por el humano el 2026-10-21** (`design.md` §14). Q-1 dos
+> tramos, este es F-065; **Q-2** se leen **todas** las reclamaciones de la
+> obra, de cualquier estado y fecha, y se filtran en pantalla; **Q-3** misma
+> unidad + oficio + ubicación, el emparejamiento `PVI-` con sus avisos de
+> coherencia, y misma unidad + descripción parecida; **Q-4** no bloquea; **Q-5**
+> ruta aparte; **Q-6** los datos personales **sí** se enseñan en la página,
+> nunca en logs, ni en el repositorio, ni en nuestra base; Q-7 a Q-10 como se
+> recomendaban. Y las tres que derivan de ellas: **N-1** una sola lectura con
+> el techo de la pasarela, **500.000** filas, comprobando `truncated`; **N-2**
+> «descripción parecida» por Jaccard, umbral 50 y al menos 2 palabras en
+> común; **N-3** **todo en el listado, una sola ruta** (la ficha bajo demanda
+> desaparece), con la lista cerrada de campos de R33, para poder buscar y
+> filtrar por propietario o teléfono en la página.
 
 ## 0 · De dónde sale
 
@@ -48,7 +44,7 @@ de la obra en Sigrid. Lo que existe y se reutiliza **sin cambiarlo**:
   ya heredó sin tocarlo.
 - `clave_de_ubicacion` (F-060), `normalizar_para_clave` y `plegar` (F-036).
 
-## 1 · La ruta del listado y lo que se mira antes de leer nada
+## 1 · La ruta y lo que se mira antes de leer nada
 
 **R1.** CUANDO llega `GET /api/revision/sigrid?obra=<código>`, el sistema debe
 normalizar la obra con `normalizar_codigo_obra` (F-036) y, SI no vale,
@@ -71,34 +67,34 @@ ventana de escritura (`CIERRE_HABILITADO`, `ARCHIVO_HABILITADO`,
 `bandeja_demasiado_grande` con el recuento (`RevisionPort.contar`), **sin leer
 Sigrid**.
 
-## 2 · Qué se lee de Sigrid para el listado
+## 2 · Qué se lee de Sigrid
 
-**R5.** *(Reescrito por Q-2, aprobada el 2026-10-21.)* La consulta debe traer
-**todas** las reclamaciones del tipo de concepto configurado
-(`SIGRID_TIP_RECLAMACION`, 708) cuya unidad de posventa es de una obra con ese
-código **literal y recortado** (el filtro de las lecturas de F-036), **de
-cualquier estado y de cualquier fecha**. El estado se lee **por su código**
-contra `conest`, nunca por número (C3). **Todo valor viaja como marcador `?`**:
-el campo `RCPCLI`, el patrón `PVI-%`, el tipo y la obra.
+**R5.** *(Q-2.)* La consulta debe traer **todas** las reclamaciones del tipo de
+concepto configurado (`SIGRID_TIP_RECLAMACION`, 708) cuya unidad de posventa es
+de una obra con ese código **literal y recortado** (el filtro de las lecturas
+de F-036), **de cualquier estado y de cualquier fecha**. El estado se lee **por
+su código** contra `conest`, nunca por número (C3). **Todo valor viaja como
+marcador `?`**: el campo `RCPCLI`, el patrón `PVI-%`, el tipo y la obra.
 
-**R6.** *(Reescrito por Q-6 y N-3.)* La consulta del listado debe leer **solo**
-estas columnas: la referencia de la obra de la unidad (`upv.obride`, para
-contar obras; no sale de la aplicación), `con.cod`, el código de estado,
-`con.fec`, el código de la unidad, código y nombre del oficio (`auxofc`),
-código y nombre del tipo de reclamación (`auxtrcp`), `rcp.resubi`, `con.res`
-y la referencia `RCPCLI` **solo si empieza por `PVI-`** (si no, `NULL`). Los
-datos personales y los textos largos **no van en el listado**: van en la ficha
-bajo demanda (R32–R35).
+**R6.** *(Q-6 y N-3.)* La consulta debe leer **solo** estas columnas, en una
+sola lectura: la referencia de la obra de la unidad (`upv.obride`, para contar
+obras; no sale de la aplicación), `con.cod`, el código de estado, `con.fec`, el
+código de la unidad, código y nombre del oficio (`auxofc`), código y nombre del
+tipo de reclamación (`auxtrcp`), `rcp.resubi`, `con.res`, la referencia
+`RCPCLI` **solo si empieza por `PVI-`** (si no, `NULL`), y los campos de
+**R33**.
 
 **R7.** *(Retirado el 2026-10-21 por Q-2: no hay fecha de corte; se lee todo.)*
 
-**R8.** *(Reescrito por Q-2 y N-1.)* La lectura debe pedir `max_rows` igual a
-`TOPE_RECLAMACIONES_OBRA` (**20.000**, constante del dominio). SI vuelve con
-ese número de filas o más, o con `truncated`, ENTONCES **409**
-`reclamaciones_sin_verificar` con el número de filas y **sin calcular ningún
-conflicto**. SI la respuesta está mal formada o la pasarela no responde,
-ENTONCES **503** sin nada a medias. Lo transitorio se reintenta con la política
-de F-036 (`SIGRID_REINTENTOS`, `SIGRID_TIMEOUT_S`).
+**R8.** *(N-1, aprobada el 2026-10-21.)* La lectura debe pedir `max_rows` igual
+a `TOPE_RECLAMACIONES_OBRA`, **500.000**, el `MAX_ALLOWED_ROWS` de la instancia
+desplegada de la pasarela (`azure-apps/sigrid_api.md` §4.1), constante del
+dominio. SI la respuesta viene con `truncated`, o con ese número de filas o
+más, ENTONCES **409** `reclamaciones_sin_verificar` con el número de filas y
+**sin calcular ningún conflicto**: nunca conflictos a medias. SI la respuesta
+está mal formada o la pasarela no responde, ENTONCES **503** sin nada a medias.
+Lo transitorio se reintenta con la política de F-036 (`SIGRID_REINTENTOS`,
+`SIGRID_TIMEOUT_S`), que corta muy por debajo de los 230 s del balanceador.
 
 **R9.** SI las filas son de más de una obra (dos `obride` distintos),
 ENTONCES **409** `obra_ambigua`, como el catálogo de F-036. SI no vuelve
@@ -130,7 +126,7 @@ criterios R14–R15 frente a esa misma incidencia; sí frente a las demás.
 incidencia, ENTONCES **`varias_en_sigrid`** (conflicto) con todos los códigos,
 y se empareja con la de código mayor.
 
-## 4 · Los criterios de coincidencia (Q-3, aprobada el 2026-10-21)
+## 4 · Los criterios de coincidencia (Q-3)
 
 **R14.** CUANDO una incidencia **evaluable** (R16) y una reclamación tienen la
 misma **unidad** (código exacto), el mismo **oficio** (código exacto) y la
@@ -139,10 +135,10 @@ criterio **`misma_unidad_oficio_ubicacion`**. Sin código de oficio en
 cualquiera de los dos lados, no se evalúa; una ubicación vacía o ausente no
 casa con nada.
 
-**R15.** *(Reescrito por Q-3 y N-2.)* CUANDO una incidencia evaluable y una
-reclamación tienen la misma **unidad** y un **parecido** de descripción
-(R36) mayor o igual que `UMBRAL_PARECIDO` (**50**, constante del dominio) con
-**al menos dos palabras significativas en común** —o la misma descripción por
+**R15.** *(Q-3 y N-2.)* CUANDO una incidencia evaluable y una reclamación
+tienen la misma **unidad** y un **parecido** de descripción (R36) mayor o igual
+que `UMBRAL_PARECIDO` (**50**, constante del dominio) con **al menos dos
+palabras significativas en común** —o la misma descripción por
 `normalizar_para_clave`, que es parecido 100—, comparando la descripción
 vigente con `con.res`, el sistema debe dar el criterio
 **`misma_unidad_descripcion_parecida`** con su `parecido`. Una descripción
@@ -154,10 +150,10 @@ vacía o sin palabras significativas no casa.
 **R17.** Cada par (incidencia, reclamación) con al menos un criterio debe dar
 **un** hallazgo **`coincide`** con sus criterios en el orden
 `misma_unidad_oficio_ubicacion`, `misma_unidad_descripcion_parecida`, el
-`parecido` (o `null` si no lo hay) y su **severidad**: **conflicto** si la
-reclamación está en `SAT` o `PTE`; **aviso** (reincidencia) si está en `TER` o
-`CER`, sea de la fecha que sea. Una en `NPR` o con un código de estado que no
-es ninguno de los cinco **no** da pares; las de código desconocido se cuentan
+`parecido` (o `null`) y su **severidad**: **conflicto** si la reclamación está
+en `SAT` o `PTE`; **aviso** (reincidencia) si está en `TER` o `CER`, sea de la
+fecha que sea. Una en `NPR` o con un código de estado que no es ninguno de los
+cinco **no** da pares; las de código desconocido se cuentan
 (`estados_desconocidos`).
 
 **R18.** Por incidencia, el sistema debe devolver **como mucho 10** hallazgos
@@ -168,18 +164,19 @@ reclamación descendente y, a igual fecha, por código descendente; y el
 **R19.** Todo lo de R10–R18 y R36 debe vivir en el **dominio puro**, sin red,
 sin base y sin reloj, en **una sola función** de cruce.
 
-## 5 · La respuesta del listado
+## 5 · La respuesta
 
 **R20.** CUANDO todo va bien, el sistema debe responder **200** con:
 
 - `obra`, `leido_at_utc` (UTC con microsegundos y `+00:00`) y `criterio`:
   `{abiertas: ["SAT","PTE"], cerradas: ["TER","CER"], umbral_parecido: 50,
-  tope: 20000}`;
+  tope: 500000}`;
 - `reclamaciones`: cada una `{cod, estado, fecha, unidad_codigo, ubicacion,
   oficio_codigo, oficio_nombre, tipo_codigo, tipo_nombre, descripcion,
-  referencia, incidencia_id}`, con `fecha` en `AAAA-MM-DD` o `null` (el `0` de
-  Sigrid es nulo), `referencia` solo si empieza por `PVI-` e `incidencia_id`
-  solo si está emparejada;
+  referencia, incidencia_id, ficha}`, con `fecha` en `AAAA-MM-DD` o `null` (el
+  `0` de Sigrid es nulo), `referencia` solo si empieza por `PVI-`,
+  `incidencia_id` solo si está emparejada, y `ficha` con los campos de R33
+  (`null` lo que no haya);
 - `hallazgos`: cada uno `{tipo, severidad, incidencia_id, sigrid_cod,
   sigrid_cods, criterios, parecido}`;
 - `incidencias`: por cada incidencia con algún hallazgo, indexado por
@@ -193,10 +190,10 @@ sin base y sin reloj, en **una sola función** de cruce.
 (`null` al final) y, a igual fecha, código descendente. Los hallazgos, por
 severidad (conflicto primero), tipo, `incidencia_id` y código.
 
-**R22.** Ninguna respuesta del listado, tampoco las de error, debe llevar el
-`oid`, un correo, el `ide` de una reclamación ni la referencia de la obra
-(`obride`). Los mensajes de error **no repiten** ninguna fila ni ningún texto
-de Sigrid.
+**R22.** Ninguna respuesta, tampoco las de error, debe llevar el `oid` ni el
+correo de quien revisa o vuelca, el `ide` de ningún concepto ni persona, la
+referencia de la obra (`obride`), ni ningún campo de Sigrid fuera de R6 y R33.
+Los mensajes de error **no repiten** ninguna fila ni ningún texto de Sigrid.
 
 **R23.** El handler debe traducir: **400** `peticion_invalida`; **409**
 `bandeja_demasiado_grande`, `reclamaciones_sin_verificar` u `obra_ambigua`;
@@ -205,24 +202,24 @@ cuerpo de error de siempre.
 
 ## 6 · Logs y tiempos
 
-**R24.** Cada petición del listado debe dejar **una** línea `F-065 sigrid de la
-bandeja` —con 200 o con error— con la obra, el resultado (`200` o el tipo del
-error), `proceso_nuevo`, los segundos totales y los de cada tramo
+**R24.** Cada petición debe dejar **una** línea `F-065 sigrid de la bandeja`
+—con 200 o con error— con la obra, el resultado (`200` o el tipo del error),
+`proceso_nuevo`, los segundos totales y los de cada tramo
 (`construir.sigrid`, `construir.bandeja`, `bandeja.listar`, `sigrid.leer`,
 `calculo`, `serializar`), con el cronómetro de F-060 sin cambiarlo, y los
-recuentos: reclamaciones, incidencias evaluadas y hallazgos por severidad.
-**Nunca** un texto de Sigrid o de la bandeja, un nombre, un teléfono, un
-correo, una referencia, un código de reclamación ni un `oid`.
+recuentos: reclamaciones, incidencias evaluadas, hallazgos por severidad y los
+bytes de la respuesta. **Nunca** un texto de Sigrid o de la bandeja, un nombre,
+un teléfono, un correo, una referencia, un código de reclamación ni un `oid`.
 
-**R25.** El adaptador debe registrar la obra, las filas, si llegó al techo y
-los segundos de la lectura, **y nada más**.
+**R25.** El adaptador debe registrar la obra, las filas, si llegó al techo o
+vino `truncated`, y los segundos de la lectura, **y nada más**.
 
 ## 7 · Lo que no cambia
 
 **R26.** `GET /api/revision`, el historial, las acciones, la normalización y
 las tres rutas del volcado deben quedar **sin cambios** de contrato, de número
 de lecturas de Sigrid y de logs. `motivos_no_aprobable` **no gana ningún
-motivo** (Q-4, aprobada el 2026-10-21).
+motivo** (Q-4).
 
 **R27.** Ninguna pieza nueva o tocada debe nombrar una ruta de la pasarela que
 no sea `/api/sql/read`, ni importar las escrituras del ERP
@@ -234,58 +231,52 @@ no sea `/api/sql/read`, ni importar las escrituras del ERP
 ## 8 · El script de medición y los documentos
 
 **R29.** `infra/29_reclamaciones_obra_sigrid.ps1` debe ser **solo lectura**,
-ASCII sin BOM y con CRLF, pasar por `08_lectura_sigrid_comun.ps1` y lanzar
-**las mismas consultas** que el adaptador (las de R5 y R32, texto idéntico,
-comprobado por un test), e imprimir **solo recuentos y tiempos**: filas, filas
-frente al techo de 20.000, bytes de la respuesta, segundos; reclamaciones por
-estado y por tramo de antigüedad (< 6, 6–12, 12–24 y > 24 meses); por unidad
-(mínimo, mediana, máximo); sin oficio y sin ubicación; con `PVI-`; los grupos
-(unidad, oficio, ubicación) con más de una reclamación **dentro de Sigrid** y
-sus filas; los pares de una misma unidad con parecido ≥ 40, ≥ 50 y ≥ 60 (la
-regla de R36, aproximada en PowerShell); y, con `-Cod`, qué campos de la ficha
-de esa reclamación vienen rellenos (sí/no, nunca su valor) y los segundos.
-**Ningún** texto, nombre, teléfono, correo, código de reclamación ni
-referencia. Ningún valor de pasarela, base ni clave en el fichero.
+ASCII sin BOM y con CRLF, pasar por `08_lectura_sigrid_comun.ps1` y lanzar **la
+misma consulta** que el adaptador (texto idéntico, comprobado por un test), e
+imprimir **solo recuentos y tiempos**: filas, `truncated`, **bytes de la
+respuesta con todos los campos de R6 y R33** y cuántos de esos bytes son de los
+campos de R33, segundos; reclamaciones por estado y por tramo de antigüedad
+(< 6, 6–12, 12–24 y > 24 meses); por unidad (mínimo, mediana, máximo); sin
+oficio y sin ubicación; con `PVI-`; por cada campo de R33, cuántas lo traen
+relleno; los grupos (unidad, oficio, ubicación) con más de una reclamación
+**dentro de Sigrid** y sus filas; y los pares de una misma unidad con parecido
+≥ 40, ≥ 50 y ≥ 60 (R36, aproximada en PowerShell). **Ningún** texto, nombre,
+teléfono, correo, código de reclamación ni referencia. Ningún valor de
+pasarela, base ni clave en el fichero.
 
 **R30.** `docs/ARCHITECTURE.md` (sección nueva y fila `sigrid-api` de la tabla
-de acceso), `docs/INTEGRACION.md` §1 (la **cuarta y la quinta lectura**) y
-`azure-apps/postventa_incidencias.md` deben describir las dos rutas, los campos
-que se sirven, que hay datos personales y dónde no van; y la fila de
-consumidores de `azure-apps/sigrid_api.md` debe ganar estas lecturas. En el
-**mismo trabajo**.
+de acceso), `docs/INTEGRACION.md` §1 (la **cuarta lectura**) y
+`azure-apps/postventa_incidencias.md` deben describir la ruta, los campos que
+se sirven, que hay datos personales y dónde no van; y la fila de consumidores
+de `azure-apps/sigrid_api.md` debe ganar esta lectura. En el **mismo trabajo**.
 
 **R31.** Verificación en producción, **solo lectura**: `MANUAL (humano)`,
 `tasks.md` Bloque A7, y la medición previa T-A0 (Bloque A1).
 
-## 9 · La ficha de una reclamación, bajo demanda (Q-6 y N-3)
+## 9 · Los datos de cada reclamación (Q-6 y N-3)
 
-**R32.** CUANDO llega `GET /api/revision/sigrid/reclamacion?obra=<código>&cod=<código de la reclamación>`,
-el sistema debe validar la obra (R1) y el código (texto de 1 a 24 caracteres,
-recortado, con la forma de `con.cod`; si no, **400** sin construir nada), pasar
-las puertas de R2 y hacer **una** lectura de Sigrid, filtrada por el tipo, el
-código **exacto** y la obra (la reclamación tiene que ser de una unidad de esa
-obra), sin leer la base.
+**R32.** *(Retirado el 2026-10-21 por N-3: no hay ruta de ficha; todo va en el
+listado.)*
 
-**R33.** La ficha debe leer **solo** esta lista cerrada: la descripción larga
+**R33.** *(N-3, aprobada el 2026-10-21.)* La `ficha` de cada reclamación en el
+listado debe llevar **solo** esta lista cerrada: la descripción larga
 (`rcp.tex`), el motivo (`motrcp`), la urgencia (`texurg`), la forma de
 comunicación (`rcptip`), la fecha prevista de nueva visita (`fecpre`), la
 solución (`solrcp`), la clase (`auxrcp`, código y nombre), los teléfonos y el
-correo de avisos de la reclamación (`rcp.tel`, `rcp.ele`), el **propietario**
-(nombre: `con.res` de `cliide`), la **persona que reclama** y la **persona de
-contacto** (de `per`: `nom`, `tel`, `tel2`, `ele`). **Nunca**: `per.dni`,
-`per.esiglog`, `per.esigpas`, `per.clamai`, direcciones ni observaciones de
-la persona, ni ningún `ide`. *(Depende de N-3.)*
+correo adicional de avisos de la reclamación (`rcp.tel`, `rcp.ele`), el
+**propietario** (nombre: `con.res` de `cliide`), la **persona que reclama** y
+la **persona de contacto** (de `per`: `nom`, `tel`, `tel2`, `ele`). **Nunca**:
+`per.dni`, las credenciales de i-Sigrid (`per.esiglog`, `per.esigpas`,
+`per.clamai`), direcciones ni observaciones de la persona, ni ningún `ide`.
+Ampliar la lista es una decisión del humano.
 
-**R34.** El sistema debe responder **200** con `{obra, cod, leido_at_utc,
-ficha:{…}}` con los campos de R33 (los textos tal cual; `null` lo que no
-haya); **404** `reclamacion_no_encontrada` si no hay ninguna de ese código en
-esa obra; **409** `reclamacion_ambigua` si hay más de una; **503** sin Sigrid o fuera de entorno.
+**R34.** *(Retirado el 2026-10-21 por N-3.)*
 
-**R35.** Las respuestas de las **dos** rutas (R20 y R34) deben llevar
-`Cache-Control: no-store`, para que ningún navegador ni proxy guarde lo que
-devuelven. El resto de rutas del servicio no cambia.
+**R35.** La respuesta de la ruta debe llevar `Cache-Control: no-store`, para
+que ningún navegador ni proxy guarde lo que devuelve. El resto de rutas del
+servicio no cambia.
 
-## 10 · El parecido de dos descripciones (N-2)
+## 10 · El parecido de dos descripciones (N-2, aprobada el 2026-10-21)
 
 **R36.** Las **palabras significativas** de un texto deben ser: el texto
 plegado (`plegar` de F-036: sin tildes, minúsculas, blancos colapsados),
@@ -294,26 +285,24 @@ caracteres, sin las de la lista cerrada `PALABRAS_VACIAS` del dominio y con la
 `s` final quitada a las de 5 o más caracteres. El **parecido** de dos textos
 debe ser 100 si sus `normalizar_para_clave` son iguales y no vacías; si no,
 `floor(100 × |A ∩ B| / |A ∪ B|)` sobre sus palabras significativas, y 0 si
-alguna no tiene ninguna. Es puro y determinista: sin IA ni distancia de
-edición.
+alguna no tiene ninguna. Puro y determinista: sin IA ni distancia de edición.
+El umbral se puede mover con los números de T-A0.
 
-## 11 · Los datos personales (Q-6, aprobada el 2026-10-21)
+## 11 · Los datos personales (Q-6)
 
 **R37.** Ningún dato de una reclamación —texto, nombre, teléfono, correo,
 referencia— debe **guardarse** en nuestra base ni en ningún fichero del
 servicio: se leen de Sigrid en cada petición y se sirven.
 
-**R38.** Ninguna línea de log ni traza de las dos rutas ni de sus adaptadores
-debe llevar un dato de R33 ni un texto de R6: solo la obra, códigos de
-resultado, recuentos y segundos. La línea de la ficha (`F-065 ficha de
-reclamación`) lleva la obra, el resultado, si se encontró y los segundos; ni
-el código pedido.
+**R38.** Ninguna línea de log ni traza de la ruta ni de su adaptador debe
+llevar un dato de R33 ni un texto de R6: solo la obra, códigos de resultado,
+recuentos, bytes y segundos.
 
-**R39.** Los tests de las dos rutas deben usar **solo datos inventados**
-(«Ejemplo …», correos `@ejemplo.invalid`, teléfonos `000 000 000`), y un test
-debe comprobar que ningún fichero de tests, de `specs/` ni de `progress/` de
-esta ficha trae un correo que no sea `@ejemplo.invalid`.
+**R39.** Los tests deben usar **solo datos inventados** («Ejemplo …», correos
+`@ejemplo.invalid`, teléfonos `000 000 000`), y un test debe comprobar que
+ningún fichero de tests, de `specs/` ni de `progress/` de esta ficha trae un
+correo que no sea `@ejemplo.invalid`.
 
 **R40.** Un test debe fijar que ningún mensaje de error ni ninguna excepción
 que llegue al log lleva el contenido de una fila (la regla del `_mapear`
-heredado, también para la ficha).
+heredado), y que las filas del puerto no imprimen sus valores en su `repr`.

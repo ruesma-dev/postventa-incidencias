@@ -3,8 +3,8 @@
 
 > La página de la spec conjunta (Q-1, aprobada por el humano el 2026-10-21).
 > El backend es **F-065** (`specs/F-065-revision-sigrid-backend/tasks.md`) y
-> va antes. Q-1 a Q-10 aprobadas el 2026-10-21; N-1 a N-3 de F-065 esperan el
-> OK del humano.
+> va antes. **Spec aprobada por el humano el 2026-10-21** (Q-1 a Q-10 y N-1 a
+> N-3 de F-065).
 >
 > Rama `feature/F-064-bandeja-con-sigrid` **rehecha desde `dev`** cuando F-038
 > y F-065 estén mergeadas (la de esta spec solo lleva documentos). Cada bloque
@@ -17,8 +17,9 @@
 - [ ] **T1**: tests RED (`tests_js/sigrid_bandeja.test.js`,
   `tests_js/api.test.js`): `presentarSigrid` (conteos, emparejadas, el nombre
   de la unidad del catálogo o su código, el orden); `filtrarReclamaciones` con
-  cada filtro de R55 solo y combinados, fechas en los bordes, texto sin tildes
-  ni mayúsculas, sin filtros = todas, y que no muta la lista; `lineaDeHallazgo`
+  cada filtro de R55 solo y combinados, fechas en los bordes, texto, persona y
+  correo sin tildes ni mayúsculas, teléfono solo por cifras (en los de avisos y
+  en los de las dos personas), sin filtros = todas, y que no muta la lista; `lineaDeHallazgo`
   con un texto por tipo, criterio, parecido y severidad (R56), sin leer nada que
   no venga en la respuesta; `etiquetaEstadoSigrid` (los cinco y uno
   desconocido); `textoDelPanel` (leyendo, 409 al techo, 409 obra ambigua, 503,
@@ -26,10 +27,10 @@
   conflicto, segundo clic en la misma fila, clic en otra fila, Sigrid sin
   leer); la paginación de «Ya en Sigrid»; los pares de «Conflictos» por
   severidad y con «Ir a la incidencia» solo si está cargada (R53–R57);
-  `presentarFicha` y `textoDelErrorDeFicha` (R60, R61); `sigridDeLaBandeja` y
-  `fichaDeSigrid` con reintentos de lectura (R64); y que los tests solo traen
+  `camposDeFicha` (los de R33 con valor, en orden, sin pedir nada: R60);
+  `sigridDeLaBandeja` con reintentos de lectura (R64); y que los tests solo traen
   correos `@ejemplo.invalid` (R67). | Verificación: `node --test "tests_js/*.test.js"` (desde `services/postventa-front`) en **rojo**, traza en `progress/impl_F-064.md`
-- [ ] **T2**: `js/sigrid_bandeja.js` y las dos funciones de `js/api.js`. |
+- [ ] **T2**: `js/sigrid_bandeja.js` y `sigridDeLaBandeja` en `js/api.js`. |
   Verificación: `node --test "tests_js/*.test.js"` en verde
 
 **Parar. Review del Bloque B1.**
@@ -41,8 +42,9 @@
   entera (R50, R51); que solo «Volver a mirar Sigrid» y el cambio de obra
   releen, y no un filtro, «Ver más» ni una acción (R52); el segundo clic de R58
   con el **mismo** `cuerpoDeAccion`, y que otra fila, otra vista o recargar lo
-  anulan; la marca de R59; que la ficha se pide al abrirla, se descarta al
-  cerrarla y se vuelve a pedir al reabrirla (R61). En
+  anulan; la marca de R59; que desplegar la ficha no hace ninguna petición
+  (R60) y que cambiar de obra descarta la lista, las fichas y los filtros
+  (R61). En
   `tests/test_f064_front.py`: el `<script>` del módulo, el selector, las tres
   vistas, los filtros y la ficha; ninguna ruta de escritura nueva ni
   `POST /api/revision/normalizar` (R65); ningún `x-html` (R66); nada a
@@ -63,9 +65,10 @@
   --test-timeout=60000 …`: el segundo clic (un primer clic que manda, uno en
   otra fila que manda, Sigrid sin leer que bloquea), la carga que espera a
   Sigrid, un fallo de Sigrid que vacía la bandeja, una acción o un filtro que
-  relee Sigrid, cada filtro invertido o ignorado, una línea con el criterio o la
-  severidad cambiados, la unidad sin nombre, «Ir a la incidencia» de una no
-  cargada, una ficha que se guarda o se reutiliza. |
+  relee Sigrid, cada filtro invertido o ignorado (también el de teléfono comparando con los
+  espacios), una línea con el criterio o la severidad cambiados, la unidad sin
+  nombre, «Ir a la incidencia» de una no cargada, una ficha que pide algo o un
+  dato que se guarda. |
   Verificación: `python -m harness.mutacion --feature F-064 --base <base fija>` → `progress/mutacion_F-064.md`
 - [ ] **T7**: ejecutar `bash harness/init.sh` en verde (**el líder**, P-4). |
   Verificación: `bash harness/init.sh`
@@ -92,8 +95,9 @@
      dice cuántas reclamaciones y conflictos, y cuadran con T-A13 de F-065.
   2. «Ya en Sigrid»: están todas; cada filtro de R55 reduce el «N de M» y
      «Quitar filtros» lo devuelve; sin ningún botón que escriba.
-  3. «Ver ficha de Sigrid» de una reclamación: sale la ficha con el aviso de
-     datos personales; cerrarla y reabrirla vuelve a pedirla (pestaña Red).
+  3. Buscar por un propietario y por un teléfono que se vean en la lista:
+     el «N de M» baja; desplegar su ficha sale con el aviso de datos
+     personales y **sin ninguna petición** (pestaña Red).
   4. Una tarjeta con conflicto enseña su línea; **un** clic en «Aprobar»
      **no** manda nada (pestaña Red, filtro `acciones`: ninguna petición) y el
      botón pasa a «Aprobar a pesar del conflicto». **No** se da el segundo

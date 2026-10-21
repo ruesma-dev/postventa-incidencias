@@ -35,7 +35,7 @@ Todas marcadas en la spec «Aprobada por el humano el 2026-10-21».
 | Q-5, Q-7, Q-8, Q-9, Q-10 | Como se recomendaban | Sin cambios |
 | Q-6 | Los datos personales **sí** se enseñan en la página; nunca en logs ni trazas, ni en el repositorio/specs/progress/tests con valores reales, ni en nuestra base | Ruta nueva de **ficha** (R32–R35) con lista cerrada de campos; R37–R40 (no se guardan, no van a logs, datos de prueba inventados, errores sin filas); `Cache-Control: no-store`; F-064 R60–R62, R66–R67; riesgo anotado en F-065 §12 como decisión del humano |
 
-## Propuestas nuevas que derivan de esas decisiones (pendientes del OK del humano)
+## Propuestas nuevas que derivan de esas decisiones (tal como se enseñaron)
 
 Las tres son de diseño y el humano no las ha visto: la PARADA 1 cubre lo
 enseñado, así que quedan marcadas «pendiente de OK» en la spec
@@ -59,9 +59,21 @@ A1 (el script de medición), sí el A2.
   fuera DNI, credenciales de i-Sigrid (`per.esiglog`/`esigpas`/`clamai`, que
   existen en la tabla `per`), direcciones y observaciones de la persona.
 
+## Respuestas del humano a N-1 a N-3 · 2026-10-21
+
+Marcadas en `specs/F-065-revision-sigrid-backend/design.md` §14.2 «Aprobado por
+el humano el 2026-10-21». **La spec de F-065 y la de F-064 quedan aprobadas.**
+
+| N | Decisión | Qué cambió |
+|---|---|---|
+| N-1 | Una sola lectura **con el techo de la pasarela, 500.000** (no 20.000), comprobando `truncated` y el corte de 230 s; si T-A0 mide más de ≈ 10 s, por trozos | R8 y R20 (`tope: 500000`); el adaptador compone su propia lectura (un `truncated` es 409, no el 503 de F-036); T-A0 mide segundos y bytes |
+| N-2 | Aprobada como se proponía (Jaccard, umbral 50, ≥ 2 en común), ajustable con T-A0 | Ninguno |
+| N-3 | **Todo en el listado, una sola ruta**; la ficha bajo demanda desaparece | R6, R20 y R33: los campos personales de la lista cerrada viajan en cada reclamación (`ficha`); R32 y R34 retirados; una sola consulta de 31 columnas; siguen fuera el DNI y las credenciales de i-Sigrid. F-064: filtros por **persona, teléfono (solo cifras) y correo** y texto también en la descripción larga (R55); la ficha se despliega sin petición (R60); una sola función en `api.js` (R64). T-A0 mide los bytes de la 0677 con esos campos. Riesgo (la agenda de la obra entera en cada carga, visible a `posventa-usuarios`) anotado en F-065 §12 como decisión del humano |
+
 ## Lo que queda para el líder
 
 - Dar de alta F-065 en `features.json` (rigor `critico`, bloquea a F-064).
-- Anotar en `progress/current.md` la spec, N-1 a N-3 y T-A0.
-- Llevar N-1 a N-3 al humano; T-A0 (Bloque A1 de F-065, solo lectura) puede
-  moverlas antes del dominio.
+- Anotar en `progress/current.md` la spec aprobada y T-A0.
+- T-A0 (Bloque A1 de F-065, solo lectura) puede mover el umbral de N-2, la
+  columna de fecha o activar la lectura por trozos de N-1: si lo hace, se
+  enmienda la spec antes del Bloque A2.

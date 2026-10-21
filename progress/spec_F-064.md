@@ -1,67 +1,67 @@
 <!-- progress/spec_F-064.md -->
-# Spec de F-064 · informe del spec-author (2026-10-21)
+# Spec de F-064 (y F-065) · informe del spec-author (2026-10-21)
 
 Worktree `postventa-f064`, rama `feature/F-064-bandeja-con-sigrid`, base `dev`
-`383bfd5`. Escrita `specs/F-064-bandeja-con-sigrid/` (requirements, design,
-tasks). **PENDIENTE DE APROBACIÓN (PARADA 1).** No se ha ejecutado nada contra
-Sigrid ni contra la base, ni `init.sh` ni pytest (P-4). No se ha tocado
-`harness/features.json` ni `progress/current.md` (este último lo edita el
-árbol principal con F-038 en curso: el líder anota allí esta spec al
-recogerla, para no provocar un conflicto de merge).
+`383bfd5`. No se ha ejecutado nada contra Sigrid ni contra la base, ni
+`init.sh` ni pytest (P-4). No se ha tocado `harness/features.json` ni
+`progress/current.md` (este último lo edita el árbol principal con F-038 en
+curso: el líder anota allí la spec al recogerla).
 
-## Qué propone, en cinco líneas
+## Dónde está
 
-1. Una ruta nueva de **solo lectura**, `GET /api/revision/sigrid?obra=`:
-   lee la bandeja (PostgreSQL) y **una** consulta `sql/read` con las
-   reclamaciones 708 de la obra —`SAT`/`PTE` todas, `TER`/`CER` de 12 meses y
-   todas las `PVI-`—, las empareja con la bandeja por la referencia y cruza el
-   resto con dos criterios. Devuelve reclamaciones y **hallazgos**.
-2. **Aparte del listado**: `GET /api/revision` no cambia (ni tiempo, ni
-   contrato, ni lecturas); si Sigrid falla, la bandeja sigue y el panel lo dice.
-3. Criterios: **misma unidad + oficio + ubicación** (el del humano), **misma
-   unidad + descripción** (propuesto), el **emparejamiento `PVI-`** y cuatro
-   avisos de coherencia (`ya_en_sigrid`, `volcada_no_encontrada`,
-   `codigo_distinto`, `anulada_en_sigrid`, `referencia_desconocida`,
-   `varias_en_sigrid`). Conflicto si la reclamación está abierta; aviso
-   (reincidencia) si está cerrada. 13 ejemplos en `design.md` §5.1.
-4. **Un conflicto avisa, no bloquea**: sin motivo nuevo de no aprobable; la
-   página pide un segundo clic «Aprobar a pesar del conflicto».
-5. **Partida en dos tramos**: A backend (ficha nueva, número del líder:
-   «F-0NN» en la spec) y B página (F-064). Orden: F-038 → A → F-064 → F-040.
+| Ficha | Carpeta | Requisitos |
+|---|---|---|
+| **F-065** · backend (tramo A) | `specs/F-065-revision-sigrid-backend/` | R1–R40 (R7 retirado) |
+| **F-064** · la página (tramo B) | `specs/F-064-bandeja-con-sigrid/` | R50–R69 |
 
-## Decisiones que tiene que validar el humano (`design.md` §14)
+Orden: F-038 → F-065 → F-064 → F-040. Todas las decisiones, en
+`specs/F-065-revision-sigrid-backend/design.md` §14.
 
-| Q | Recomendación |
-|---|---|
-| Q-1 Partición | A backend con ficha nueva; B página con F-064; F-038 → A → F-064 → F-040 |
-| Q-2 Qué se lee | `SAT`/`PTE` todas; `TER`/`CER` 12 meses; `NPR` solo `PVI-`; techo 1.000 → 409 |
-| Q-3 Criterios | los de arriba; confirmar la lectura (a)+(b) de «la fila que ya se volcó desde el portal» |
-| Q-4 ¿Impide aprobar? | No: aviso + segundo clic en la página |
-| Q-5 ¿Ruta aparte? | Sí, pedida a la vez que el listado |
-| Q-6 Campos | código, estado, fecha, unidad, ubicación, oficio, descripción corta; nunca personas, teléfonos, correos ni la larga |
-| Q-7 Vista | selector Bandeja / Ya en Sigrid / Conflictos + marcas en las tarjetas |
-| Q-8 Tras una acción | no relee; marca «pueden haber cambiado» y botón |
-| Q-9 Obras | 0677 (volumen) y 0626 (partes `PVI-` reales) |
-| Q-10 Bandeja contra bandeja | fuera de esta ficha |
+## Primera versión (2026-10-21, mañana)
+
+Spec conjunta con las Q-1 a Q-10 como propuestas (commit `1b2d839`). La
+sustituye la versión de abajo.
+
+## Decisiones del humano · 2026-10-21
+
+Todas marcadas en la spec «Aprobada por el humano el 2026-10-21».
+
+| Q | Decisión | Qué cambió en la spec |
+|---|---|---|
+| Q-1 | Partición como se recomendaba: backend **F-065** (`revision-sigrid-backend`), página **F-064** | Tramo A movido a `specs/F-065-revision-sigrid-backend/` conservando R1–R31; referencias cruzadas |
+| Q-2 | **Todas** las reclamaciones de la obra, cualquier estado y fecha, con **filtros en pantalla**; la 0677 tiene ≈ 1.276, el techo de 1.000 no vale | R5 sin filtro de estado ni fecha; R7 retirado (sin fecha de corte); R8 con techo 20.000 (N-1); reincidencias de cualquier fecha; F-064 R54–R55 con los filtros (estado, fechas, unidad, oficio, tipo, texto, volcadas, con hallazgo); script 29 mide filas, bytes y segundos |
+| Q-3 | Los dos del humano + **misma unidad y descripción parecida**; `PVI-` y avisos de coherencia como se proponían | R15 pasa de «misma descripción» a «descripción parecida» con la regla de R36 (N-2); ejemplos E2b–E2d |
+| Q-4 | No bloquea: aviso + segundo clic | Sin cambios (R26, F-064 R58) |
+| Q-5, Q-7, Q-8, Q-9, Q-10 | Como se recomendaban | Sin cambios |
+| Q-6 | Los datos personales **sí** se enseñan en la página; nunca en logs ni trazas, ni en el repositorio/specs/progress/tests con valores reales, ni en nuestra base | Ruta nueva de **ficha** (R32–R35) con lista cerrada de campos; R37–R40 (no se guardan, no van a logs, datos de prueba inventados, errores sin filas); `Cache-Control: no-store`; F-064 R60–R62, R66–R67; riesgo anotado en F-065 §12 como decisión del humano |
+
+## Propuestas nuevas que derivan de esas decisiones (pendientes del OK del humano)
+
+Las tres son de diseño y el humano no las ha visto: la PARADA 1 cubre lo
+enseñado, así que quedan marcadas «pendiente de OK» en la spec
+(`specs/F-065-revision-sigrid-backend/design.md` §14.2). No bloquean el Bloque
+A1 (el script de medición), sí el A2.
+
+- **N-1 · Volumen.** Una sola lectura con **techo propio de 20.000** filas,
+  sin cursor en la ruta: el cruce necesita todas las reclamaciones de la obra a
+  la vez, y un cursor obligaría a releer Sigrid entera por página o a una
+  caché. ≈ 1.276 filas de columnas cortas son del orden de 300 KB. Paginar la
+  lectura con `OFFSET … FETCH` solo si T-A0 mide más de ≈ 10 s. Descartado
+  usar el tope de la pasarela (500.000) a pelo: el proxy de 45 s caería antes
+  que un 409 claro.
+- **N-2 · «Descripción parecida».** Jaccard sobre palabras significativas
+  (plegadas, sin vacías ni de < 3 letras, plural simple), **umbral 50 y al
+  menos 2 palabras en común**; constante del dominio, ajustable con T-A0 (que
+  cuenta pares con 40/50/60 dentro de Sigrid).
+- **N-3 · Ficha bajo demanda.** Los datos personales y textos largos no van en
+  el listado sino en `GET /api/revision/sigrid/reclamacion`, que la página pide
+  al pulsar «Ver ficha de Sigrid», con una **lista cerrada** de campos que deja
+  fuera DNI, credenciales de i-Sigrid (`per.esiglog`/`esigpas`/`clamai`, que
+  existen en la tabla `per`), direcciones y observaciones de la persona.
 
 ## Lo que queda para el líder
 
-- Dar número a la ficha del tramo A, darla de alta en `features.json` (rigor
-  `critico`, bloquea a F-064) y, al aprobarse, mover el tramo A a su carpeta
-  conservando R1–R31 (como F-059).
-- Anotar en `progress/current.md` esta spec y sus Q.
-- **T-A0** (MANUAL, solo lectura) va dentro del tramo A, tras el Bloque A1:
-  el script 29 se escribe primero y sus números cierran Q-2/Q-3 (volumen frente
-  al techo, ruido de R14, `con.fec` o `rcp.fec`, si la pasarela admite el
-  `OUTER APPLY`) **antes** del dominio. Si el humano quiere un número ya, el
-  script 24 existente da una cota (`tasks.md`, nota bajo T-A0).
-
-## Riesgos que conviene que el humano vea
-
-- El criterio del humano puede dar **falsos positivos** (dos defectos
-  distintos de un oficio en la misma estancia): por eso avisa y no bloquea, y
-  T-A0 lo mide dentro de Sigrid.
-- `conext` no tiene índice documentado por `conide`: el tiempo de la consulta
-  se mide en T-A0, con la alternativa escrita (`design.md` §3.1, D-8).
-- Una obra con más de 1.000 filas daría 409 (claro, no conflictos a medias);
-  la contingencia es paginar, solo si T-A0 lo pide.
+- Dar de alta F-065 en `features.json` (rigor `critico`, bloquea a F-064).
+- Anotar en `progress/current.md` la spec, N-1 a N-3 y T-A0.
+- Llevar N-1 a N-3 al humano; T-A0 (Bloque A1 de F-065, solo lectura) puede
+  moverlas antes del dominio.

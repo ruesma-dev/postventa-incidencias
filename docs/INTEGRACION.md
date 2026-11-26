@@ -1,12 +1,25 @@
 <!-- docs/INTEGRACION.md -->
 # Integración con el ecosistema · postventa-incidencias
 
-> **Origen**: este repositorio. **Fecha**: 2026-10-17. **Última feature que
-> lo tocó**: F-059, el volcado a Sigrid en el backend —crear como **partes de
+> **Origen**: este repositorio. **Fecha**: 2026-10-31. **Última feature que
+> lo tocó**: F-065, las reclamaciones de Sigrid en la revisión —la ruta
+> `GET /api/revision/sigrid`, una cuarta lectura de `sigrid-api`, con datos
+> personales que se enseñan y no se guardan, y la **guarda del ensayo**, que
+> relee Sigrid antes de mandar nada (§1, §4, §6, §7, §8 y §9)—, **desplegada
+> el 2026-10-31 desde `dev` `ed590bd`** y verificada en solo lectura (T-A11 a
+> T-A17); T-A18 pendiente (el ensayo con la guarda). Ninguna tabla, ni
+> variable, ni escritura.
+> Antes, F-038, la página de revisión de la bandeja en el front
+> —`bandeja.html`, que consume las tres rutas de F-056 ya documentadas y no
+> añade rutas, ni variables, ni tablas, ni lecturas de Sigrid (§8)—,
+> publicada el 2026-10-21, verificada en producción el 2026-11-09 y `done` el 2026-11-11.
+> Antes, F-059, el volcado a Sigrid en el backend —crear como **partes de
 > reclamación** del ERP de producción las incidencias aprobadas de la bandeja,
 > con un ensayo previo, una tabla append-only de eventos, tres endpoints y una
 > ventana propia que se publica cerrada (§1, §2, §3 bis, §4, §7, §8 y §9)—,
-> implementada en su rama; **no está desplegada** todavía (su T24).
+> **desplegada** el 2026-10-17 (desde `dev` `81049bc`, con la ventana
+> cerrada) y **verificada** en producción el 2026-10-19 en la obra 0626 (un
+> parte creado y anulado después desde la UI de Sigrid).
 > Antes, F-060, normalizar las ubicaciones de la bandeja al texto exacto
 > de Sigrid —una ruta nueva, revisiones del **sistema** en la tabla de F-056,
 > también tras cada importación, y una línea de tiempos por listado (§1, §2,
@@ -44,8 +57,8 @@
 
 | Recurso | Compartido con | Qué hacemos | Desde |
 |---|---|---|---|
-| PostgreSQL `psql-albaranes-rs9k2` | `albaranes`, `partes`, `datamart-seg-anual` | Base propia `postventa`: estado de remesas, partes, validaciones, archivo, cierres y el **histórico de estado** de cada parte (F-028); desde **F-036**, las importaciones del Excel de la propiedad, la **bandeja de incidencias** y las decisiones sobre oficios casi duplicados; desde **F-056**, la **revisión** de esa bandeja (append-only, con el correo de quien revisa); desde **F-059**, los **eventos del volcado** a Sigrid (append-only, con el correo de quien vuelca) | **F-005** / **F-036** / **F-056** / **F-059** |
-| `sigrid-api` | todo el ecosistema | Lectura de la reclamación **y DOS ESCRITURAS en el ERP de producción**: el **parte adjunto como gráfico** —`POST /api/sigrid/concepto-grafico`, tres filas en dos bases— y el **cierre** —`con.est` al estado de cierre y su fila de auditoría en `dbo.log`—. Solo desde el entorno desplegado y con el interruptor encendido. Desde **F-036**, además, **dos lecturas del catálogo de una obra** (sus unidades y sus oficios con proveedor), solo por `sql/read`; desde **F-056**, una **tercera lectura**, las **ubicaciones válidas** de la tipología de cada unidad, también solo por `sql/read`; desde **F-059**, una **TERCERA ESCRITURA**: la creación de **partes de reclamación** —`POST /api/sigrid/partes-reclamacion`, en lote, con ensayo previo y con su propia ventana— (§3 bis) | F-008 / **F-009** / **F-012** / **F-036** / **F-056** / **F-059** |
+| PostgreSQL `psql-albaranes-rs9k2` | `albaranes`, `partes`, `datamart-seg-anual` | Base propia `postventa`: estado de remesas, partes, validaciones, archivo, cierres y el **histórico de estado** de cada parte (F-028); desde **F-036**, las importaciones del Excel de la propiedad, la **bandeja de incidencias** y las decisiones sobre oficios casi duplicados; desde **F-056**, la **revisión** de esa bandeja (append-only, con el correo de quien revisa); desde **F-059**, los **eventos del volcado** a Sigrid (append-only, con el correo de quien vuelca); desde **F-072**, la columna `tipo_reclamacion` en la bandeja y en la revisión (§2) | **F-005** / **F-036** / **F-056** / **F-059** / **F-072** |
+| `sigrid-api` | todo el ecosistema | Lectura de la reclamación **y DOS ESCRITURAS en el ERP de producción**: el **parte adjunto como gráfico** —`POST /api/sigrid/concepto-grafico`, tres filas en dos bases— y el **cierre** —`con.est` al estado de cierre y su fila de auditoría en `dbo.log`—. Solo desde el entorno desplegado y con el interruptor encendido. Desde **F-036**, además, **dos lecturas del catálogo de una obra** (sus unidades y sus oficios con proveedor), solo por `sql/read`; desde **F-056**, una **tercera lectura**, las **ubicaciones válidas** de la tipología de cada unidad, también solo por `sql/read`; desde **F-059**, una **TERCERA ESCRITURA**: la creación de **partes de reclamación** —`POST /api/sigrid/partes-reclamacion`, en lote, con ensayo previo y con su propia ventana— (§3 bis). **Desde F-065**, una **cuarta lectura**, las **reclamaciones de la obra** con datos personales, solo por `sql/read`, y la **guarda del ensayo**, que relee por unidades sin ellos. **Desde F-071**, la tercera lectura también al descargar la plantilla y al importar, antes de validar: ninguna lectura nueva. **Desde F-072**, una **quinta lectura**, los **tipos de reclamación** vigentes de `dbo.auxtrcp`, solo por `sql/read`, y el `tipo` de los partes que creamos deja de ser siempre `0002`: es el **tipo efectivo** de cada incidencia | F-008 / **F-009** / **F-012** / **F-036** / **F-056** / **F-059** / **F-065** / **F-071** / **F-072** |
 | SharePoint (Graph) | IT | Archivo de los PDF validados | F-006 |
 | Gemini | — | Extracción multimodal y clasificación de firma | F-003 |
 | Entra ID | todo el ecosistema | Autenticación del front y de la tarjeta del portal | F-010 |
@@ -128,8 +141,9 @@ lo fija carácter a carácter; aquí no se duplica.
 
 **Para el dueño de `sigrid-api`**: F-036 **no pide ningún cambio**; depende de
 que `sql/read` siga sirviendo hasta 1.000 filas por petición (§6). Lo que sí le
-pedirá algo son las fichas siguientes, y se dice aquí para que no sorprenda:
-**F-040** volcará la bandeja a Sigrid con el alta en lote de reclamaciones
+pide algo son otras fichas, y se dice aquí para que no sorprenda: el volcado
+(**F-059**, el backend, y **F-040**, su panel en `bandeja.html`, en producción)
+vuelca lo aprobado de la bandeja a Sigrid con el alta en lote de reclamaciones
 (`azure-apps/sigrid_api.md` §8.9, que hoy no admite la urgencia), y **F-039**
 necesitará dar de alta en `obrofc` la pareja oficio–proveedor.
 
@@ -184,9 +198,10 @@ es una de las que Sigrid tiene para **la tipología de su unidad**.
   de obra, cuántas unidades, cuántas sin tipología y los segundos.
 - **Volumen.** Tres lecturas por cada página que se lista, cada edición y
   cada aprobación de una persona; descartar, recuperar y el historial, cero.
-- **Lo que no cambia.** La plantilla Excel de F-036 sigue ofreciendo la lista
-  de `config/plantilla_incidencias.yaml`, igual para todas las filas; que
-  ofrezca las de la tipología de cada unidad es una ficha aparte.
+- **Lo que no cambiaba con F-056.** La plantilla Excel de F-036 ofrecía la
+  lista de `config/plantilla_incidencias.yaml`, igual para todas las filas;
+  que ofreciera las de la tipología de cada unidad era una ficha aparte. Lo
+  hace **desde F-071**, con esta misma lectura (abajo, «Con F-071»).
 
 El SQL exacto vive en
 `services/postventa-api/infrastructure/sigrid/consultas_ubicaciones_validas.py`
@@ -195,8 +210,9 @@ y un test lo fija carácter a carácter; el diseño, en
 
 **Para el dueño de `sigrid-api`**: F-056 **no pide ningún cambio**; como
 F-036, depende de que `sql/read` siga sirviendo hasta 1.000 filas por
-petición. Lo que sí le pedirá algo es **F-040**, que volcará lo aprobado con
-el alta en lote de reclamaciones (§1, «Con F-036»).
+petición. Lo que sí le pide algo es el volcado (**F-059** y el panel de
+**F-040**), que vuelca lo aprobado con el alta en lote de reclamaciones (§1,
+«Con F-036»).
 
 ### Con F-060 · la tercera lectura, también tras importar
 
@@ -218,6 +234,224 @@ que solo difieren en mayúsculas (§2). **Volumen**: una lectura más por cada
 importación con filas, y tres por cada llamada a la ruta nueva, que es de uso
 puntual. **Nada se escribe en Sigrid.** El diseño, en
 `specs/F-060-normalizar-ubicaciones/` (§5 y §9).
+
+### Con F-071 · la tercera lectura, también en la plantilla
+
+**Añadida el 2026-11-09 por F-071, implementada en su rama y sin desplegar.**
+F-071 **no añade ninguna lectura nueva** ni cambia ninguna: usa las dos del
+catálogo de F-036 y la tercera de F-056, la de las ubicaciones válidas, por
+`POST /api/sql/read`, con su SQL sin cambiar una letra, su techo, sus errores
+y sus puertas. Lo que cambia es **cuándo** se hace la tercera y **qué ofrece
+la plantilla**:
+
+- **al descargar la plantilla** (`GET /api/plantilla`), **una vez**, después
+  de las dos del catálogo: son tres `sql/read` por descarga;
+- **al importar** (`POST /api/importaciones`), **una vez y antes de validar**,
+  después de las dos del catálogo, para comprobar cada ubicación contra las de
+  la unidad de su fila. No se hace con `ya_importado` ni con un fichero que no
+  es la plantilla —tampoco con una plantilla de la versión 1, que se rechaza
+  con `version_anterior` sin leer Sigrid—. Si la importación registra filas,
+  la de F-060 de después se sigue haciendo: **hasta cuatro** `sql/read` por
+  importación.
+
+Lo que eso cambia en la plantilla: **todos los desplegables salen de Sigrid
+salvo urgencia y listado**, que siguen en el YAML porque Sigrid no tiene un
+catálogo de ellos que la bandeja use; **la ubicación depende de la unidad** de
+la fila (cada unidad, las de su tipología; una fila sin unidad, ninguna); **el
+oficio y el proveedor van por código**, una entrada por código de oficio y una
+por par oficio · proveedor de `obrofc`, con los códigos en la etiqueta; y **los
+grupos de equivalencia ya no se aplican a la plantilla**: **la plantilla ya no
+lee PostgreSQL** (`postventa.decisiones_equivalencia`), y la importación
+tampoco. **La lista cerrada de ubicaciones de `config/plantilla_incidencias.yaml`
+ya no existe**: si alguien vuelve a poner la clave `ubicaciones` en ese fichero,
+leer la configuración falla (`ConfiguracionPlantillaInvalida`) con un motivo
+que dice que la lista sale de Sigrid.
+
+> **Enmienda del 2026-11-17 (F-072).** Lo de arriba es lo que dejó F-071.
+> Desde **F-072** el listado **también sale de Sigrid** (los tipos de
+> reclamación de `dbo.auxtrcp`, abajo, «Con F-072»), y en el YAML solo queda la
+> urgencia: la clave `listados` corre la suerte de `ubicaciones`.
+
+- **El techo y los errores**, los de F-036: si cualquiera de las tres llega a
+  las **1.000 filas**, `catalogo_sin_verificar` (409) y no se genera ni se
+  valida nada; cortada por debajo del techo o si la pasarela no responde,
+  `CatalogoNoDisponible` (**503**).
+- **Qué no sale.** Ni `prmtpl.ubica`, ni una ubicación, ni un nombre de
+  unidad, oficio o proveedor van a un log: solo recuentos (listas distintas,
+  unidades sin ubicaciones, opciones de oficio, pares).
+- **Volumen.** Una lectura más por cada plantilla que se descarga y por cada
+  importación que llega a validar; una acción de una persona cada vez, sin
+  procesos por lotes. **Nada se escribe en Sigrid.**
+- **Ninguna variable de entorno**, ni dependencia, ni tabla, ni DDL.
+
+**Para el dueño de `sigrid-api`**: F-071 **no pide ningún cambio**; como
+F-036 y F-056, depende de que `sql/read` siga sirviendo hasta 1.000 filas por
+petición. El diseño, en `specs/F-071-plantilla-desde-sigrid/` (§1, §6 y §12).
+
+### Con F-065 · la cuarta lectura: las reclamaciones de la obra
+
+**F-065** (2026-10-30; desplegada el 2026-10-31 desde `dev` `ed590bd` y
+verificada en solo lectura, T-A11 a T-A17; T-A18 pendiente) enseña
+en la revisión lo que **ya hay en Sigrid** y lo cruza con la bandeja, en una
+ruta aparte, `GET /api/revision/sigrid?obra=` (§8). Es una **cuarta lectura**
+por `POST /api/sql/read`, parametrizada, y **ninguna escritura**.
+
+- **Qué lee.** **Todas** las reclamaciones de la obra, **de cualquier estado y
+  de cualquier fecha**: las del tipo de concepto `SIGRID_TIP_RECLAMACION` (708)
+  cuya unidad de posventa es de una obra con ese código literal y recortado,
+  el mismo filtro de las lecturas de F-036. Parte de `dbo.rcp` y une `dbo.con`,
+  `dbo.upv`, `dbo.conest`, `dbo.auxofc`, `dbo.auxtrcp`, `dbo.auxrcp` y
+  `dbo.per`; y, de `dbo.conext`, el campo `RCPCLI`, solo si empieza por `PVI-`.
+  El estado se lee **por su código contra `dbo.conest`**, nunca por número.
+- **Qué se sirve.** De cada reclamación, su código, estado, fecha, unidad,
+  ubicación, oficio, tipo, descripción y la referencia `PVI-`; y una `ficha` con
+  una **lista cerrada**: la descripción larga, el motivo, la urgencia, la forma
+  de comunicación, la fecha prevista de nueva visita, la solución, la clase,
+  los teléfonos y el correo de avisos de la reclamación, el nombre del
+  **propietario**, y el nombre, los teléfonos y el correo de la **persona que
+  reclama** y de la **persona de contacto**. Ampliarla es una decisión del
+  humano.
+- **Hay datos personales**, de clientes, y se enseñan **a propósito**: la
+  página los necesita para buscar y filtrar. Solo en la respuesta de esta
+  ruta, detrás de la sesión del grupo de Posventa y con `Cache-Control:
+  no-store`. Se leen en cada petición y **no se guardan ni en nuestra base, ni
+  en ningún log, ni en el repositorio**. **Nunca** se leen `per.dni`, las
+  credenciales de i-Sigrid (`per.esiglog`, `per.esigpas`, `per.clamai`), las
+  direcciones ni las observaciones de la persona, ni sale ningún `ide`. El
+  detalle, en §7.
+- **Cuándo.** Se hace **una vez por petición**, después de la única lectura de la base
+  y sin caché entre peticiones. Si la bandeja pasa de 10.000 incidencias es 409
+  `bandeja_demasiado_grande`, **sin leer Sigrid**.
+- **El techo y los errores.** Pide `max_rows` a **500.000**, el
+  `MAX_ALLOWED_ROWS` de la instancia desplegada de la pasarela (§4.1 de
+  `sigrid_api.md`), y comprueba `truncated`. Con `truncated`, o con ese número
+  de filas, es 409 `reclamaciones_sin_verificar` con las `filas` y **sin
+  calcular ningún conflicto**: nunca conflictos a medias. Filas de dos obras:
+  409 `obra_ambigua`. Si la pasarela no responde o responde mal formado, **503**
+  sin nada a medias. Lo transitorio se reintenta, como en toda lectura.
+- **Las puertas**, las de F-036: `ENTORNO` en `dev` o `pro` y la configuración
+  de la pasarela. Y **no mira ninguna ventana de escritura**
+  (`CIERRE_HABILITADO`, `ARCHIVO_HABILITADO` ni `VOLCADO_HABILITADO`).
+- **Volumen.** Una lectura por cada petición de una persona; ningún proceso por
+  lotes.
+
+El SQL exacto vive en
+`services/postventa-api/infrastructure/sigrid/consultas_reclamaciones_obra.py`
+y un test lo fija carácter a carácter; se mide en seco, solo con recuentos, con
+`infra/29_reclamaciones_obra_sigrid.ps1`. El diseño, en
+`specs/F-065-revision-sigrid-backend/`.
+
+**Para el dueño de `sigrid-api`**: F-065 **no pide ningún cambio**; depende de
+que `sql/read` siga aceptando `max_rows` 500.000: por debajo, la pasarela rechaza
+la petición, y es 503 en todas las obras (§6).
+
+### Con F-065 · la guarda del ensayo
+
+Desde F-065, el ensayo de F-059 (`POST /api/volcado/ensayo`) **lee Sigrid una
+vez más** antes de mandar nada: lo que dedicación hace antes de escribir, leer
+lo que ya hay y no duplicar. Es lo que garantiza en el **backend** la regla del
+botón «Registrar» de F-040. `sigrid-api` no cambia, y su idempotencia por `PVI-`
+sigue siendo la última defensa.
+
+- **Qué lee.** Una lectura, **solo `sql/read`**, **por unidades** (las de lo que se va a
+  mandar, de 1 a 50, cada una por marcador) y **sin la `ficha`**: ni
+  nombres, ni teléfonos, ni correos. Sí lee dos textos libres de Sigrid,
+  `con.res` y `rcp.resubi`, porque el cruce los compara: se quedan en la
+  **memoria de la petición**, y no salen ni en la respuesta del ensayo ni en su
+  log. Con el mismo techo.
+- **Cuándo.** Va **después de la selección** de F-059 y **antes del login** de
+  Sigrid y del lote; si la selección no deja nada que mandar, no lee. Con la
+  lectura del login y el lote, son tres llamadas a la pasarela por ensayo.
+- **El veredicto.** Cada candidata recibe uno, calculado por la **misma**
+  función del dominio en la ruta de §8 y en el ensayo:
+
+  | Veredicto | Cuándo | En el ensayo |
+  |---|---|---|
+  | `se_enlaza` | Emparejada por `PVI-` con una reclamación en `PTE`, `SAT`, `TER` o `CER` | Se manda: la pasarela no puede crear otro parte |
+  | `ya_existe` | Una reclamación abierta (`SAT`, `PTE`) casa con los dos criterios de coincidencia | Se excluye con `duplicada_en_sigrid` |
+  | `choca` | La emparejada no se puede enlazar, o hay otro conflicto | Se excluye con `conflicto_sin_confirmar` si falta confirmar alguno de sus códigos |
+  | `va` | Todo lo demás, también con avisos de reincidencia | Se manda |
+
+- **La función es la misma y la lectura no.** La ruta lee toda la obra, y la
+  guarda solo las unidades de lo que se manda; así que **el bloque `volcado` de
+  la ruta y la guarda pueden diferir** en un caso: **una referencia `PVI-` en
+  otra unidad**. Si es la única, la ruta da `se_enlaza` y la guarda, `va`; si es
+  la de código mayor y está anulada, la ruta da `choca` y la guarda, `se_enlaza`.
+  Ese caso lo para la pasarela: con otra UPV, o con más de una, el parte vuelve `rechazado`
+  con `referencia_en_conflicto`.
+- **La regla de la emparejada.** La emparejada **solo se enlaza en PTE, SAT, TER
+  o CER**; **en NPR, con un estado desconocido o vacío da `choca`**, con solo su
+  código, y exige la **confirmación explícita**, aunque tenga además otras
+  coincidencias: si no se sabe en qué estado está el parte, lo mira una persona.
+- **La confirmación.** Una clave opcional del cuerpo, `conflictos_confirmados`,
+  por incidencia y con los códigos: hay que confirmar **todos** los de su
+  veredicto, también uno que apareció después de sincronizar. Un `ya_existe` no
+  se puede confirmar. Una confirmación mal formada es 400 antes de construir
+  nada. **La confirmación no se guarda** en la base: consta en el log.
+- **Los dos motivos de exclusión nuevos**, `duplicada_en_sigrid` y
+  `conflicto_sin_confirmar`, salen en las `excluidas` de siempre, con un código en
+  `sigrid_cod`: en `duplicada_en_sigrid`, el primero de su veredicto; en
+  `conflicto_sin_confirmar`, el primero sin confirmar. Si no queda nada que mandar, es la respuesta de «nada
+  que mandar» de F-059 (`ensayo_id: null`), sin login ni lote.
+- **Los tres códigos de error nuevos** del ensayo, y con ellos **ni login, ni
+  lote, ni ensayo guardado**: 503 `sigrid_no_disponible`; 409
+  `reclamaciones_sin_verificar`, con las `filas`; y 409 `obra_ambigua`.
+  **Sigrid caída = no se ensaya**, y **sin interruptor** que apague la guarda.
+- **La respuesta** 200 gana un bloque aditivo `sigrid`, con los veredictos de
+  lo que pasó por la guarda, o `null` si no leyó. Las claves de F-059 no cambian.
+- **Los logs.** Una línea `F-065 guarda del ensayo` por lectura: recuentos y
+  segundos, **ni un código de reclamación**, ni un texto, ni ningún dato personal.
+- **Lo que no cambia.** **`POST /api/volcado/volcar` y `GET /api/volcado` no
+  cambian**: el volcado solo manda lo que un ensayo vigente dio `previsto`, así
+  que lo excluido no puede volcarse. Riesgo aceptado: en los 30 minutos entre
+  ensayo y volcado, `volcar` no relee Sigrid.
+
+El diseño, en `specs/F-065-revision-sigrid-backend/` (`design.md` §15).
+
+### Con F-072 · la quinta lectura: los tipos de reclamación
+
+**Añadida el 2026-11-17 por F-072, implementada en su rama y sin desplegar.**
+Una lectura más por `POST /api/sql/read`, **sin parámetros** y **ninguna
+escritura**: los tipos de reclamación **vigentes** de `dbo.auxtrcp` (la tabla
+que ya unía la cuarta lectura de F-065), con su código, su nombre y su
+posición:
+
+```sql
+SELECT cod, res, pos FROM dbo.auxtrcp WHERE ISNULL(fecbaj, 0) = 0 ORDER BY pos, cod
+```
+
+- **Cuándo.** **Una vez por petición** y sin caché entre peticiones, siempre
+  **después** del catálogo y de las ubicaciones: al descargar la plantilla
+  (`GET /api/plantilla`, cuatro `sql/read`), al importar un fichero reconocido
+  y no importado (`POST /api/importaciones`; con `ya_importado` o un fichero
+  que no es la plantilla, no), al listar la revisión (`GET /api/revision`) y
+  al **editar** o **aprobar** (`POST /api/revision/acciones`). **Descartar**,
+  **recuperar**, el historial, la bandeja y el volcado **no la hacen**.
+- **Para qué.** La plantilla ofrece en `Listado` una opción por tipo,
+  `<res> (<cod>)`; la importación casa la celda y guarda el **código** (en
+  blanco, `0002`); la revisión los ofrece en `catalogo.listados`, valida lo
+  editado y pone el motivo `tipo_fuera_de_sigrid` si el guardado ya no está
+  vigente (§8).
+- **El techo y los errores**, los del catálogo de F-036: al techo de filas,
+  `catalogo_sin_verificar` (409), sin ofrecer ni validar con una lista
+  cortada; si la pasarela no responde, agota su tiempo o responde mal
+  formado, `CatalogoNoDisponible` (**503**): ni plantilla, ni filas en la
+  bandeja, ni revisión escrita. Las puertas, las del catálogo: `ENTORNO` en
+  `dev` o `pro` y la configuración de la pasarela; ninguna ventana de
+  escritura.
+- **Qué no sale.** Al log va una línea, `F-072 tipos de reclamación leídos en
+  Sigrid`, con `tipos`, `sin_codigo`, `repetidos`, `al_techo` y `segundos`:
+  **nunca un `res`**. No hay datos personales.
+- **Volumen.** Una tabla pequeña (cuatro tipos vigentes al medirla, el
+  2026-11-15), una lectura más por cada acción de una persona; ningún proceso
+  por lotes. **Nada se escribe en Sigrid** por esta lectura.
+
+El SQL exacto vive en
+`services/postventa-api/infrastructure/sigrid/consultas_tipos_reclamacion.py`
+y un test lo fija carácter a carácter. **Para el dueño de `sigrid-api`**:
+F-072 **no pide ningún cambio**; la pasarela ya admite `tipo` en
+`partes-reclamacion` y lo valida contra `fecbaj` (§3 bis). El diseño, en
+`specs/F-072-tipo-reclamacion-sigrid/`.
 
 ## 2 · La base de datos: qué pedimos y qué no tocamos
 
@@ -363,8 +597,8 @@ anteriores.
   **duplicada** si repite una que ya estaba. `origen` admite ya `excel` y
   `web` (la web de clientes será **F-037**). **No tiene columna de estado de
   revisión**: editar, descartar o aprobar una fila es **F-038**, que la
-  añadirá con su propia tabla. Nada de esta tabla viaja todavía a Sigrid:
-  volcarla es **F-040**.
+  añadirá con su propia tabla. Esta tabla no viaja a Sigrid por sí sola: lo
+  aprobado lo vuelca el panel de **F-040**, por las rutas de **F-059**.
 
   > **Enmienda del 2026-10-08 (F-056).** F-038 se partió por el límite de
   > servicio: la revisión de la bandeja es F-056 en el backend —la tabla
@@ -417,7 +651,7 @@ Ninguna de las trece anteriores cambia.
   bloqueo consultivo, cuyo espacio de claves es del servidor compartido—.
 - Los `CHECK` de longitud y de ambigüedad son los de la bandeja, y el de
   `accion` lleva las cuatro del dominio; no se podrá ampliar, así que el
-  volcado de **F-040** llevará su propia tabla.
+  volcado lleva su propia tabla (`postventa.volcados_sigrid`, de **F-059**).
 - **Sin columnas binarias**: ninguna columna binaria ni JSON. **Volumen**: una fila de menos de 1 KB
   por acción de una persona; decenas o cientos por obra.
 
@@ -496,6 +730,32 @@ de las catorce anteriores cambia: `bandeja_incidencias` y `revisiones_bandeja`
 
 El detalle columna a columna está en
 `specs/F-059-volcado-sigrid-backend/design.md` §9.
+
+### Con F-072 · la columna `tipo_reclamacion`
+
+Una **columna nueva** en dos tablas propias, `postventa.bandeja_incidencias` y
+`postventa.revisiones_bandeja`, con `17_tipo_reclamacion.sql`: `ALTER TABLE …
+ADD COLUMN IF NOT EXISTS tipo_reclamacion text CHECK (char_length(…) BETWEEN 1
+AND 24)`, aplicada por el mismo DDL idempotente al arrancar. Es el **primer
+`ALTER TABLE`** del proyecto en producción: admite nulo y no lleva defecto,
+así que solo toca el catálogo y no reescribe la tabla, pero pide un bloqueo
+exclusivo breve y ser **dueño** de las tablas (lo es el rol de la Function,
+medido el 2026-11-15). **Nada a nivel de servidor** y nada fuera del esquema
+`postventa`.
+
+- **Qué guarda.** El **código** del tipo de reclamación de `dbo.auxtrcp`,
+  elegido al importar o en la revisión; nunca su nombre. Toda fila nueva de
+  la bandeja lo lleva **no nulo** (en blanco, `0002`).
+- **El nulo** es el de las filas anteriores a F-072, y su **tipo efectivo** es
+  `0002`. No hay `UPDATE`: **lo heredado no se migra en la base**, se
+  interpreta en el dominio.
+- **`listado` se queda** como estaba, con su `CHECK` (`primero`, `segundo`):
+  se sigue leyendo y copiando en cada revisión, pero ya no decide nada, no se
+  enseña y lo nuevo nace con `listado` a `NULL`. Ningún DDL de F-072 lo toca.
+- **Quien lea estas tablas** (el datamart, F-048) debe usar
+  `tipo_reclamacion`, con el nulo como `0002`, y no `listado`.
+
+El detalle, en `specs/F-072-tipo-reclamacion-sigrid/design.md` §6.2 y §7.
 
 ## 3 · SharePoint: dónde se archivan los partes
 
@@ -1076,9 +1336,15 @@ Lo que mandamos, y lo que no:
   (solo si hay detalle; si no, la clave no va y la pasarela pone la
   descripción), `oficio` y `ubicacion`: los valores **aprobados** en la
   revisión, después de recalcular su huella.
-- **`tipo 0002` siempre** (PRIMER LISTADO POSTVENTA): el `listado` de la
-  bandeja no decide el tipo. `forma_comunicacion` 1 («Escrita»). Los dos van
-  **explícitos** aunque sean el defecto de la pasarela.
+- **El tipo de reclamación.** Con F-059, **`tipo 0002` siempre** (PRIMER
+  LISTADO POSTVENTA): el `listado` de la bandeja no decidía el tipo. **Desde
+  F-072**, el **tipo efectivo** de la incidencia: el código de `dbo.auxtrcp`
+  elegido al importar o en la revisión, o `0002` si no tiene ninguno (las
+  filas anteriores a F-072). El volcado **no relee** `auxtrcp`: un tipo dado
+  de baja entre aprobar y volcar lo rechaza la pasarela con `tipo_no_valido`,
+  como cualquier parte rechazado, y en el ensayo no se escribe nada.
+  `forma_comunicacion` 1 («Escrita»). Los dos van **explícitos** aunque sean
+  el defecto de la pasarela.
 - `intervinientes`: con proveedor, **uno**, `{oficio, proveedor,
   causante: false}`; sin proveedor, ninguno.
 - **`referencia_externa`**: `PVI-` seguido del `incidencia_id` de la bandeja,
@@ -1224,9 +1490,13 @@ comprueba.
 **F-036 no añade ninguna variable de entorno.** La lectura del catálogo usa la
 configuración de Sigrid de la tabla anterior —sin `CIERRE_HABILITADO`— y la
 bandeja, la de PostgreSQL de la primera. Los topes de la importación (2 MiB
-por fichero, 1.000 filas) y la lista cerrada de ubicaciones son del dominio y
-de `config/plantilla_incidencias.yaml`, versionado: cambiarlos es un cambio de
-código, no de configuración.
+por fichero, 1.000 filas) y las listas de urgencias y listados son del dominio
+y de `config/plantilla_incidencias.yaml`, versionado: cambiarlos es un cambio
+de código, no de configuración. La lista cerrada de ubicaciones que también
+vivía ahí se retiró en **F-071**: sale de Sigrid, por unidad (§1, «Con F-071»).
+F-071 tampoco añade ninguna variable. Y la de listados, en **F-072**: son los
+tipos de reclamación de Sigrid (§1, «Con F-072»); en el YAML solo queda la
+urgencia.
 
 `POSTVENTA_PG_TEST_DSN` es aparte: solo la usa la suite de base de datos
 (`tests_bbdd/`) contra una base **efímera y local**, y su `conftest.py` aborta
@@ -1260,6 +1530,21 @@ El volcado usa además la configuración de Sigrid de la tabla «Las de Sigrid»
 —sin `CIERRE_HABILITADO`— y la de PostgreSQL de la primera. Ninguna de las dos
 nuevas tiene valor en el repositorio más allá de su defecto: `.env.example` y
 `local.settings.json.example` las llevan con el mismo.
+
+### Las de F-072: ninguna
+
+F-072 no añade ninguna variable de entorno. La lectura de los tipos usa la
+configuración de Sigrid de las lecturas del catálogo, sin mirar ninguna
+ventana, y la columna nueva, la de PostgreSQL. El tipo por defecto, `0002`, es
+del dominio (`TIPO_RECLAMACION_POR_DEFECTO`): cambiarlo es un cambio de
+código.
+
+### Las de F-065: ninguna
+
+F-065 no añade ninguna variable de entorno. La cuarta lectura y la guarda del
+ensayo usan la configuración de Sigrid de la tabla «Las de Sigrid», con
+`SIGRID_TIP_RECLAMACION`, `SIGRID_TIMEOUT_S` y `SIGRID_REINTENTOS`, y ninguna
+mira una ventana de escritura. La guarda no tiene interruptor.
 
 ## 5 · Qué le hacemos al servidor compartido, en números
 
@@ -1315,6 +1600,10 @@ incidencia, código de obra y remesa.
 | La pasarela `sigrid-api` cae, no responde o baja el techo de `sql/read` (**F-056**) | El listado para revisar y las acciones **editar** y **aprobar** responden **503** (o **409** `catalogo_sin_verificar` al techo) y no escriben nada; **descartar**, **recuperar** y el historial siguen funcionando, porque solo usan nuestra base | Es del dueño de `sigrid-api`; avisar antes |
 | La pasarela `sigrid-api` o la base fallan al normalizar tras una importación (**F-060**) | **Nada visible**: la importación ya está guardada y responde exactamente igual; la normalización no se hace y queda un aviso en el log con la obra y el **tipo** del error. Lo que no se normalizó sigue saliendo como `ubicacion_fuera_de_lista` y lo recoge la siguiente importación o `POST /api/revision/normalizar`, que con la pasarela o la base caídas responde **503** sin escribir nada | Es de mejor esfuerzo; se ve en el log |
 | Alguien cambia en Sigrid las ubicaciones de una tipología, o la tipología de una unidad (**F-056**) | Una incidencia ya aprobada **sigue aprobada** —y candidata al volcado— con la ubicación de aquel día, aunque el listado le enseñe ya `ubicacion_fuera_de_lista`; para sacarla de las candidatas basta editarla. Las demás se validan contra la lista nueva. La comparación es exacta: corregir una errata en Sigrid también cuenta como cambio | Es de Sigrid; se ve al revisar |
+| Baja `MAX_ALLOWED_ROWS` de `sql/read` en `sigrid-api` por debajo de 500.000 (**F-065**) | La pasarela **rechaza** con 400 todo `max_rows` mayor que su tope, y pedimos siempre 500.000: `GET /api/revision/sigrid` responde **503**, y el ensayo, **503** `sigrid_no_disponible`, en **todas las obras**, tengan las reclamaciones que tengan, y **no se ensaya**. El 1.000 por defecto del código de la pasarela nos deja igual | Es del dueño de `sigrid-api`; avisar antes |
+| La pasarela `sigrid-api` cae o no responde (**F-065**) | **503** en `GET /api/revision/sigrid` y **503** `sigrid_no_disponible` en el ensayo: **no se ensaya**, y por tanto no se vuelca. Como en la fila de F-056, el listado de revisión, editar y aprobar también responden 503. Siguen el panel, descartar, recuperar y el historial, que solo miran la base | Es lo esperado: sin Sigrid no se registra nada |
+| La pasarela `sigrid-api` cae o no responde, o la lectura de `dbo.auxtrcp` llega al techo (**F-072**) | Como en las filas de F-036 y F-056: **503** (o **409** `catalogo_sin_verificar` al techo) en la plantilla, en la importación de un fichero nuevo, en el listado de revisión y al editar o aprobar, sin escribir nada; descartar, recuperar, el historial y la bandeja siguen | Es del dueño de `sigrid-api`; avisar antes |
+| Alguien da de baja en Sigrid un tipo de reclamación (`auxtrcp.fecbaj`), o el `0002` (**F-072**) | Deja de ofrecerse en la plantilla y en la revisión; las incidencias que lo tienen guardado muestran `tipo_fuera_de_sigrid` y no se pueden aprobar hasta cambiarlo. Una ya aprobada lo manda igual, y la pasarela la rechaza con `tipo_no_valido` en el ensayo, sin escribir nada. Si se da de baja el `0002`, todo lo que va en blanco se rechaza así | Es de Sigrid; avisar a Posventa antes |
 
 Y al revés, lo que **nosotros** podemos romperles: nada, mientras se cumplan
 las reglas de §2. La única superficie compartida real es el **disco** y el
@@ -1427,6 +1716,31 @@ el nombre, ni el login del ERP.
 >   pasarela. El servicio **no manda** propietario ni persona: los copia la
 >   pasarela de la UPV.
 
+> **Enmienda del 2026-10-30 (F-065) · los datos de cliente de las reclamaciones
+> de Sigrid.** `GET /api/revision/sigrid` sirve a la página datos personales de
+> clientes: los nombres del propietario, de la persona que reclama y de la de
+> contacto, sus teléfonos y correos, y los textos libres de la reclamación.
+>
+> - **Dónde se enseñan.** Solo en la respuesta de esa ruta, detrás de la sesión
+>   del grupo de Posventa, y con `Cache-Control: no-store`, también en los
+>   errores, para que ningún navegador ni proxy la guarde.
+> - **Dónde no van.** **No se guardan**: ni en nuestra base ni en ningún fichero
+>   del servicio; se leen de Sigrid en cada petición. No van a **ningún log** ni
+>   a ninguna traza —la línea `F-065 sigrid de la bandeja` lleva la obra, el
+>   resultado, recuentos, bytes y segundos, y **ningún** código de reclamación—,
+>   ni a ningún mensaje de error, ni al repositorio: los tests usan datos
+>   inventados y la medición del script 29 solo da recuentos. Tampoco se copian
+>   a las notas de la verificación manual.
+> - **Lo que no se lee nunca.** `per.dni`, las credenciales de i-Sigrid
+>   (`per.esiglog`, `per.esigpas`, `per.clamai`), las direcciones y las
+>   observaciones de la persona, ni ningún `ide`. La lista de campos es cerrada
+>   (§1) y ampliarla es una decisión del humano.
+> - **La guarda del ensayo no lee la ficha**: ni nombres, ni teléfonos, ni
+>   correos. Sí lee dos textos libres de la reclamación, `con.res` y
+>   `rcp.resubi`, porque el cruce los compara. Se quedan en la **memoria de la
+>   petición**: no salen en la respuesta del ensayo ni en su log, que tampoco
+>   lleva ningún código de reclamación.
+
 Consecuencias para quien administre el servidor:
 
 - El DNI vive en **una sola columna de una sola tabla**, nunca duplicado en
@@ -1469,6 +1783,11 @@ Consecuencias para quien administre el servidor:
   log, y solo los devuelve el `envio` de la respuesta del ensayo, detrás de la
   sesión del grupo.
 
+- Desde **F-065** hay una **quinta superficie**, y esta **no se guarda**: los
+  datos de cliente de las reclamaciones de Sigrid, que solo pasan por la
+  memoria de la petición y por la respuesta de `GET /api/revision/sigrid`
+  (enmienda de arriba).
+
 El detalle columna a columna está en `specs/F-005-persistencia/design.md` §6
 y, para las tablas de F-036, en `specs/F-036-importar-excel/design.md` §6.1.
 
@@ -1510,17 +1829,17 @@ documento.
 | `POST /api/archivar` | **Escribe** en la biblioteca de dev de SharePoint y deja traza en la base. Exige que el parte **ya conste guardado**: si no, responde 409 sin subir nada |
 | `POST /api/adjuntar` | **ESCRIBE EN EL ERP DE PRODUCCIÓN**: adjunta el PDF del parte a la reclamación como gráfico, **tres filas en dos bases**, por el endpoint de dominio de la pasarela. Va **antes** del cierre. `multipart/form-data`, con el fichero. **Por omisión es un dry-run** que solo lee; con `commit` exige además confirmación explícita o auto-cierre guardado. Desde un puesto de trabajo responde 503 sin tocar el ERP. **Su reintento es seguro**: el endpoint de la pasarela es idempotente por contenido |
 | `POST /api/cerrar` | **ESCRIBE EN EL ERP DE PRODUCCIÓN**: mueve `con.est` al estado de cierre y añade una fila a `dbo.log`, en un solo batch transaccional con tope de dos filas. **Exige que el parte conste adjuntado** (F-012): con `commit` y sin gráfico responde 409 sin tocar el ERP. **Por omisión es un dry-run** que solo lee; con `commit` exige además confirmación explícita o auto-cierre guardado. Desde un puesto de trabajo responde 503 sin tocar el ERP |
-| `GET /api/plantilla` | **F-036** · la plantilla de incidencias de **una** obra (`?obra=`): un `.xlsx` con sus unidades, sus oficios y sus pares oficio · proveedor, leídos de Sigrid en ese momento (§1) y con los grupos de oficios confirmados. **No escribe en ningún sitio** |
-| `POST /api/importaciones` | **F-036** · importa a la bandeja un Excel rellenado con esa plantilla (`multipart/form-data`: el fichero y el `oid` de quien importa; hasta 2 MiB). Solo acepta la plantilla: cualquier otro fichero es 400 con su motivo, sin leer Sigrid ni escribir nada. Las filas buenas **escriben** en `postventa.importaciones` y `postventa.bandeja_incidencias` (esquema propio) y las malas vuelven en un **Excel de errores**, dentro de la respuesta, que no se guarda. El mismo fichero dos veces no importa nada la segunda. El Excel se lee en un **proceso hijo** con 30 s y 1 GiB: lo que se pasa es 400 `fichero_sospechoso`; **503** si hay otra importación en curso en el proceso o si el entorno desplegado no puede poner el tope de memoria (§6). **Nada en Sigrid** |
-| `GET /api/bandeja` | **F-036** · **lee** las incidencias importadas de una obra, de solo lectura, con un **tope duro de 500** filas por llamada. Es el **segundo** endpoint que devuelve dato de fuera acumulado —texto libre de la propiedad y nombres de proveedor, §7—, con las mismas cautelas que `GET /api/cola` |
+| `GET /api/plantilla` | **F-036** · la plantilla de incidencias de **una** obra (`?obra=`): un `.xlsx` con sus unidades, sus oficios y sus pares oficio · proveedor, leídos de Sigrid en ese momento (§1). **Desde F-071** (versión 2), también las ubicaciones de cada unidad, con el desplegable de `Ubicación` dependiente de la unidad de la fila; el oficio y el proveedor van por código y sin los grupos de equivalencia, y no lee PostgreSQL. **No escribe en ningún sitio**. **Desde F-072**, también los **tipos de reclamación** vigentes de `dbo.auxtrcp` (una cuarta `sql/read`, §1): el desplegable `Listado` los ofrece como `<res> (<cod>)` |
+| `POST /api/importaciones` | **F-036** · importa a la bandeja un Excel rellenado con esa plantilla (`multipart/form-data`: el fichero y el `oid` de quien importa; hasta 2 MiB). Solo acepta la plantilla: cualquier otro fichero es 400 con su motivo, sin leer Sigrid ni escribir nada; desde F-071, también una plantilla de la versión 1 (400 `version_anterior`). Las filas buenas **escriben** en `postventa.importaciones` y `postventa.bandeja_incidencias` (esquema propio) y las malas vuelven en un **Excel de errores**, dentro de la respuesta, que no se guarda. El mismo fichero dos veces no importa nada la segunda. El Excel se lee en un **proceso hijo** con 30 s y 1 GiB: lo que se pasa es 400 `fichero_sospechoso`; **503** si hay otra importación en curso en el proceso o si el entorno desplegado no puede poner el tope de memoria (§6). **Nada en Sigrid**. **Desde F-072** lee además los tipos de reclamación (§1) y guarda en `tipo_reclamacion` el **código** elegido en `Listado`, o `0002` en blanco; una celda que no casa vuelve en el Excel de errores |
+| `GET /api/bandeja` | **F-036** · **lee** las incidencias importadas de una obra, de solo lectura, con un **tope duro de 500** filas por llamada. Es el **segundo** endpoint que devuelve dato de fuera acumulado —texto libre de la propiedad y nombres de proveedor, §7—, con las mismas cautelas que `GET /api/cola`. **Desde F-072**, `listado` es el **tipo efectivo** (el código de `auxtrcp`, o `0002`), nunca `null`; sin leer Sigrid |
 | `GET /api/catalogos/propuestas` | **F-036** · **lee** los oficios de una obra en Sigrid y las decisiones guardadas, y devuelve qué oficios parecen el mismo, qué grupos se aplican y cuáles no por contradicción. No escribe en ningún sitio |
 | `POST /api/catalogos/decisiones` | **F-036** · **escribe** en `postventa.decisiones_equivalencia` (esquema propio, append-only) que **una persona** confirma que varios oficios de Sigrid son el mismo, o que dos no lo son. Exige `confirmado: true` como booleano, como `POST /api/estado`, y **solo el catálogo `oficio`**: cualquier otro es 400. Un código que no es de la obra es 409. **Sigrid no se corrige desde aquí** |
-| `GET /api/revision` | **F-056** · **lee** la bandeja de una obra **para revisarla**, **paginada** (`?obra=&estado=&con_motivos=&tamano=&cursor=`: hasta 200 por página, 100 por omisión, y un cursor opaco): cada incidencia con sus valores importados y los vigentes, su estado, sus motivos de no aprobable contra el catálogo de Sigrid **de ese momento** y el **correo** de quien la revisó por última vez; el resumen cuenta la obra entera. Lee Sigrid por `sql/read` (§1) y **no escribe en ningún sitio**. Es el **tercer** endpoint que devuelve dato de fuera acumulado (§7): su cautela de volumen es la página, con un tope de 10.000 incidencias por obra (409 `bandeja_demasiado_grande`, sin truncar en silencio) |
+| `GET /api/revision` | **F-056** · **lee** la bandeja de una obra **para revisarla**, **paginada** (`?obra=&estado=&con_motivos=&tamano=&cursor=`: hasta 200 por página, 100 por omisión, y un cursor opaco): cada incidencia con sus valores importados y los vigentes, su estado, sus motivos de no aprobable contra el catálogo de Sigrid **de ese momento** y el **correo** de quien la revisó por última vez; el resumen cuenta la obra entera. Lee Sigrid por `sql/read` (§1) y **no escribe en ningún sitio**. Es el **tercer** endpoint que devuelve dato de fuera acumulado (§7): su cautela de volumen es la página, con un tope de 10.000 incidencias por obra (409 `bandeja_demasiado_grande`, sin truncar en silencio). **Desde F-072**, sin cambiar la forma: `catalogo.listados` son los tipos de reclamación vigentes de `dbo.auxtrcp` como `{codigo, etiqueta}` (antes, `primero` y `segundo` del YAML), y `valores.listado` e `importados.listado`, el **tipo efectivo** —el código guardado, o `0002`—, **nunca `null`**; un motivo más, `tipo_fuera_de_sigrid` |
 | `GET /api/revision/historial` | **F-056** · **lee** el historial de revisiones de **una** incidencia (`?incidencia_id=`), de la más antigua a la más reciente: acción, instante, **correo** de quien actuó, campos cambiados y el motivo de un descarte. Solo la base: **no lee Sigrid** ni escribe |
 | `POST /api/revision/normalizar` | **F-060** · pone en el **texto exacto** de Sigrid la ubicación de cada incidencia de la bandeja de **una** obra que solo difiere en mayúsculas de una de la tipología de su unidad, y **escribe** en `postventa.revisiones_bandeja` (esquema propio, **append-only**) una revisión `editar` **del sistema** (`sistema:normalizar_ubicacion`) por cada una. Exige `confirmado: true` como booleano y `ensayo` booleano, **sin valor por omisión**: con `ensayo: true` lee y cuenta pero **no escribe ninguna fila**. Responde **solo números** (los recuentos, `normalizadas` y `conflictos`): ni textos, ni identificadores, ni correos. Lee Sigrid por `sql/read` (§1); los errores, los de `GET /api/revision`. **Nada en Sigrid** |
-| `POST /api/revision/acciones` | **F-056** · **escribe** en `postventa.revisiones_bandeja` (esquema propio, **append-only**) que **una persona** edita, descarta, aprueba o recupera una incidencia de la bandeja, con su `oid` y su correo. Exige `confirmado: true` como booleano y la `revision_previa` sobre la que decide: si otra persona actuó entre medias, 409 `revision_desactualizada`. Editar y aprobar **vuelven a leer** el catálogo de Sigrid por `sql/read`; aprobar con algún motivo es 409 `incidencia_no_aprobable`. **Nada en Sigrid**: lo aprobado se vuelca con **F-040** |
+| `POST /api/revision/acciones` | **F-056** · **escribe** en `postventa.revisiones_bandeja` (esquema propio, **append-only**) que **una persona** edita, descarta, aprueba o recupera una incidencia de la bandeja, con su `oid` y su correo. Exige `confirmado: true` como booleano y la `revision_previa` sobre la que decide: si otra persona actuó entre medias, 409 `revision_desactualizada`. Editar y aprobar **vuelven a leer** el catálogo de Sigrid por `sql/read`; aprobar con algún motivo es 409 `incidencia_no_aprobable`. **Nada en Sigrid**: lo aprobado se vuelca con **F-040**. **Desde F-072**, editar y aprobar leen también los tipos de reclamación (descartar y recuperar, no): `valores.listado` es un **código de `auxtrcp`** vigente (o el que ya tenía la incidencia), o `null`, que guarda `0002`; otro es 400 `valores_no_validos` en `listado`. Aprobar un tipo que ya no está vigente es 409 `incidencia_no_aprobable` con `tipo_fuera_de_sigrid` |
 | `GET /api/volcado` | **F-059** · el **panel** del volcado de **una** obra (`?obra=`): las candidatas —`aprobada` y `en_duda`— en el orden de la revisión, cada una con su último resultado, los recuentos de aprobadas, en duda y volcadas, y `partes_por_llamada`. Solo la base: **no lee Sigrid** ni escribe. El mismo tope de 10.000 incidencias por obra (409 `bandeja_demasiado_grande`) |
-| `POST /api/volcado/ensayo` | **F-059** · el **ensayo** de hasta `N` incidencias de una obra: `POST /api/sigrid/partes-reclamacion` con `commit: false`, que **lee y no escribe en el ERP**, y **escribe** un evento de ensayo por parte en `postventa.volcados_sigrid` (esquema propio, **append-only**). Devuelve por parte lo que se mandó y lo que dijo la pasarela, el `ensayo_id` y su caducidad (30 minutos), y las excluidas con su motivo. Resuelve el login de Sigrid de quien pide por `sql/read`. **No mira la ventana** |
+| `POST /api/volcado/ensayo` | **F-059** · el **ensayo** de hasta `N` incidencias de una obra: `POST /api/sigrid/partes-reclamacion` con `commit: false`, que **lee y no escribe en el ERP**, y **escribe** un evento de ensayo por parte en `postventa.volcados_sigrid` (esquema propio, **append-only**). Devuelve por parte lo que se mandó y lo que dijo la pasarela, el `ensayo_id` y su caducidad (30 minutos), y las excluidas con su motivo. Resuelve el login de Sigrid de quien pide por `sql/read`. **No mira la ventana**. **Desde F-065**, antes del login **lee Sigrid una vez más** por `sql/read` (la guarda, §1): el cuerpo admite `conflictos_confirmados`, la respuesta gana el bloque `sigrid`, dos motivos de exclusión nuevos y tres errores nuevos. **Desde F-072**, el `tipo` de cada parte es el **tipo efectivo** de la incidencia, no siempre `0002` (§3 bis) |
 | `POST /api/volcado/volcar` | **F-059** · **ESCRIBE EN EL ERP DE PRODUCCIÓN**: crea como **partes de reclamación** las incidencias que salieron `previsto` en un ensayo vigente de la misma persona, con `commit: true`, en **una** llamada sin reintento. Exige `confirmado: true` como booleano y la ventana **`VOLCADO_HABILITADO`** abierta: con ella cerrada, que es como se publica, 503 `volcado_deshabilitado` sin leer nada. Antes de llamar escribe los eventos `enviado` (escritura anticipada) y después el resultado de cada parte, con su código de Sigrid. Si no hay respuesta, 502 `volcado_sin_respuesta` con las incidencias en duda: **reintentar es seguro** (§3 bis) |
 
 > **Enmienda del 2026-09-24 (F-013), para el día del corte.** La fila de
@@ -1565,12 +1884,32 @@ Y dos páginas más en el front, detrás de la misma sesión del grupo:
 **`importar.html`** —la plantilla, la importación con su Excel de errores y la
 bandeja de la obra, de solo lectura— y **`oficios.html`** —los oficios casi
 duplicados de Sigrid: propuestas, grupos vigentes y la descarga de esos grupos
-en JSON, solo con códigos—. Desde F-035 (2026-10-06) la raíz del front es el
+en JSON, solo con códigos, que usaba la migración retirada en F-071; desde
+F-071 los grupos ya no se aplican a la plantilla—. Desde F-035 (2026-10-06) la raíz del front es el
 **portal de posventa** (`/`), con todas las secciones del ciclo —las que no
 funcionan, marcadas «En construcción»— y una barra y una tira de siete pasos
 comunes; el circuito de partes vive en **`/partes.html`**, e importar y oficios
 son páginas del portal. Toda la navegación es en la misma pestaña; el circuito
 pide confirmación antes de salir con una remesa a medias.
+
+**Desde F-038** (publicada el 2026-10-21, verificada en producción el 2026-11-09 y `done` el 2026-11-11),
+una tercera página, **`bandeja.html`**, detrás de la misma sesión del grupo:
+la **revisión de la bandeja** de una obra —**editar**, **descartar**,
+**recuperar** y **aprobar** cada incidencia, con constancia de quién (su
+correo) y cuándo—; las **volcadas** a Sigrid y las que están **en duda** solo
+se ven, con su línea de volcado y sin ningún botón. Es la página real de la
+sección «Bandeja de revisión» del portal, y la enlaza el bloque de la bandeja
+de `importar.html` («Revisar esta obra en la bandeja de revisión», a
+`bandeja.html?obra=<obra>`, en la misma pestaña; esa bandeja sigue siendo de
+solo lectura). **No añade nada a lo que exponemos ni a lo que consumimos**:
+solo llama a las tres rutas de F-056 ya documentadas abajo
+(`GET /api/revision`, `GET /api/revision/historial` y
+`POST /api/revision/acciones`) y a `/.auth/me`; ni rutas nuevas, ni variables
+de entorno, ni tablas, ni lecturas de Sigrid, ni SharePoint, y no ofrece
+`POST /api/revision/normalizar` (F-060). El correo y el `oid` no se escriben
+en la consola ni en el almacenamiento del navegador. Diseño:
+`specs/F-038-bandeja-revision/`; el detalle, en
+`services/postventa-front/README.md`.
 
 **Desde F-053** (2026-10-06), dos campos más en dos respuestas, los dos
 **aditivos**: el portal (F-035) los consume de forma tolerante y no se quita
@@ -1612,8 +1951,8 @@ guion podría chocar; no se filtra, consta aquí
   huella `sha256` y el instante, y ninguna otra; aprobar exige unidad de la
   obra, ubicación de la tipología de su unidad, oficio elegido de `obrofc` y,
   si hay proveedor, un par de `obrofc`, todo contra Sigrid **en ese momento**.
-  No tienen ruta HTTP: son el punto de entrada de **F-040**, que es quien
-  escribirá en el ERP. El detalle, en `specs/F-056-revision-bandeja-backend/`.
+  No tienen ruta HTTP: son el punto de entrada del volcado (**F-059** en el
+  backend y el panel de **F-040**), que es quien escribe en el ERP. El detalle, en `specs/F-056-revision-bandeja-backend/`.
 
 **Desde F-060** (2026-10-13; **desplegada** el 2026-10-13 y verificada en el
 entorno el 2026-10-14) las
@@ -1644,10 +1983,11 @@ y de la importación siguen con **las mismas claves**:
 (`ARCHIVO_HABILITADO`, `CIERRE_HABILITADO`): lee Sigrid por `sql/read` y
 escribe solo en el esquema propio.
 
-**Desde F-059** (2026-10-17; implementada en su rama y no está desplegada
-todavía) lo aprobado en la revisión **se vuelca a Sigrid** como partes de
-reclamación —el backend; la página que trocea, confirma y para al primer fallo
-es **F-040**—, con tres rutas más (§3 bis):
+**Desde F-059** (2026-10-17; desplegada el 2026-10-17 con la ventana
+`VOLCADO_HABILITADO` cerrada) lo aprobado en la revisión **se vuelca a Sigrid**
+como partes de reclamación —el backend; la página que trocea, confirma y para
+al primer fallo es **F-040**—, con tres rutas más (§3 bis). La ventana se abre
+para cada volcado con `infra/27_ventana_volcado.ps1` y se cierra al terminar.
 
 - **El orden de uso.** `GET /api/volcado?obra=` para ver las candidatas;
   `POST /api/volcado/ensayo` con `{obra, usuario_oid, usuario_correo,
@@ -1688,6 +2028,20 @@ pertenencia al grupo. El razonamiento completo y las capas de protección que
 sí sostienen el acceso están en la cabecera de
 `services/postventa-api/function_app.py` y en `docs/DESPLIEGUE.md` §4 y §5 bis.
 
+> **`GET /api/revision/sigrid` (F-065) · una ruta más.** Con ella **son
+> veinticinco** en `function_app.py`, todas en el **mismo nivel anónimo** y por
+> el mismo motivo; la tabla y la cuenta de arriba aún no la recogen. **Solo
+> lee**: Sigrid una vez por `sql/read` y la base una vez, y no escribe en
+> ningún sitio. `?obra=` es lo único que mira. 200 con `obra`, `leido_at_utc`,
+> `criterio`, `reclamaciones`, `hallazgos`, `incidencias`, `resumen` y
+> `volcado`, el recuento por veredicto de la guarda del ensayo (§1); **400**
+> `peticion_invalida`; **409** `bandeja_demasiado_grande`,
+> `reclamaciones_sin_verificar` u `obra_ambigua`; **503** sin Sigrid, sin su
+> configuración, fuera de entorno o sin base. Todas con `Cache-Control:
+> no-store`, porque lleva datos personales (§7). Deja una línea `F-065 sigrid
+> de la bandeja`. Los conflictos **no bloquean** nada: se enseñan, y quien pone
+> la regla es la guarda del ensayo. Las rutas de antes no cambian.
+
 ### Lo que deja de escribirse desde F-028 (2026-09-16)
 
 Es lo que necesita saber quien audite, y el motivo de que esta sección cambie:
@@ -1717,10 +2071,12 @@ veredicto cruza `postventa.historico_estado` con `postventa.cierres` por
 | Rehidratar la sesión al recargar el navegador | **feature nueva**, decidida el 2026-08-26 (D4 de F-019) | Lo guardado **queda guardado** y la cola sobrevive, pero si el usuario recarga la página **pierde el trabajo en curso**: volver a pintarlo exige leer una remesa entera con sus partes, y eso es un método de lectura nuevo en el puerto de persistencia |
 | Mudar el archivo a la biblioteca real de Posventa | F-013 | Los partes aterrizan en la biblioteca de **dev** del sitio de IT |
 | Recortar los permisos de Graph | F-018 | La identidad de aplicación conserva permisos amplios (ver §3) |
-| La entrada de incidencias por Excel | F-036 | **Desplegada** desde el 2026-10-02 (verificada en el entorno el 2026-10-05, T29): las rutas de la plantilla, la importación, la bandeja y los catálogos existen en el entorno desplegado. Lo importado **se queda en la bandeja**: no crea ninguna incidencia en Sigrid hasta **F-040**, ni se revisa ni se edita hasta **F-038** |
+| La entrada de incidencias por Excel | F-036 | **Desplegada** desde el 2026-10-02 (verificada en el entorno el 2026-10-05, T29): las rutas de la plantilla, la importación, la bandeja y los catálogos existen en el entorno desplegado. Lo importado **se queda en la bandeja**: se revisa y se edita en `bandeja.html` (**F-038**, en producción) y no crea ninguna incidencia en Sigrid hasta que se aprueba y se vuelca desde el panel de **F-040** (en producción) |
 | Normalizar las ubicaciones | F-060 | **Desplegada** el 2026-10-13 y verificada en el entorno el 2026-10-14 (T26 y T27): la ruta `POST /api/revision/normalizar` existe, la importación normaliza tras registrar filas y el listado deja la línea de tiempos. Lo que aún no está es la velocidad del listado: tras la importación diferida del Bloque 7, la medición M2 (T35) da en caliente p50 5,00 s y máximo 13,21 s, por encima del objetivo (máximo < 10 s, p50 < 3 s); lo que falta, sobre todo las lecturas lentas de `sigrid-api`, va a **F-061** |
-| La revisión de la bandeja | F-056 | **Desplegada** el 2026-10-09 y verificada en el entorno (T19): las rutas `/api/revision`, `/api/revision/historial` y `/api/revision/acciones` y la tabla `postventa.revisiones_bandeja` (la crea el DDL al arrancar) ya existen. Lo que aún no está: sin la página de **F-038** solo se puede usar llamando a las rutas; nada de lo aprobado llega a Sigrid hasta **F-040** |
-| El volcado a Sigrid | F-059 | Implementada en su rama y **no está desplegada**: las rutas `/api/volcado`, `/api/volcado/ensayo` y `/api/volcado/volcar` y la tabla `postventa.volcados_sigrid` no existen todavía en el entorno desplegado. Cuando se publique, su ventana quedará **cerrada** (D-3) y la verificación en producción crea **un** parte de prueba, autorizado, que se anula al terminar (`specs/F-059-volcado-sigrid-backend/tasks.md`, Bloque 6). Sin la página de **F-040**, solo se podrá usar llamando a las rutas |
+| La revisión de la bandeja | F-056 | **Desplegada** el 2026-10-09 y verificada en el entorno (T19): las rutas `/api/revision`, `/api/revision/historial` y `/api/revision/acciones` y la tabla `postventa.revisiones_bandeja` (la crea el DDL al arrancar) ya existen. Lo que aún no está: la página es **F-038** (`bandeja.html`, en producción); lo aprobado llega a Sigrid con el panel de volcado de **F-040** (en producción) |
+| El volcado a Sigrid | F-059 | **Desplegada el 2026-10-17** (desde `dev` `81049bc`) y **verificada en producción el 2026-10-19** en la obra 0626 (T25 y T26): **un** parte de prueba, autorizado, creado con la ventana abierta y anulado después desde la UI de Sigrid (NO PROCEDE). Las rutas `/api/volcado`, `/api/volcado/ensayo` y `/api/volcado/volcar` y la tabla `postventa.volcados_sigrid` existen en el entorno desplegado. La ventana `VOLCADO_HABILITADO` queda **cerrada** (D-3; cada despliegue la cierra) y se abre para cada volcado con `infra/27_ventana_volcado.ps1`. Se vuelca desde el panel de **F-040** en `bandeja.html` (publicado el 2026-11-02; su primera escritura real, un parte de prueba en la 0626, el 2026-11-24, con la ventana abierta un minuto) |
+| Las reclamaciones de Sigrid en la revisión | F-065 | **Desplegada el 2026-10-31** (desde `dev` `ed590bd`) y **verificada en solo lectura** (T-A11 a T-A17, `tasks.md` Bloque A7): la ruta `GET /api/revision/sigrid` y la guarda del ensayo existen en el entorno desplegado. Falta **T-A18**, un ensayo en la 0626 con la guarda, que espera la autorización expresa del humano. Sin ninguna tabla ni variable. La usa el panel de **F-040** («Registrar», en producción); la página de **F-064**, todavía no |
+| El tipo de reclamación de Sigrid | F-072 | **Implementada en su rama y sin desplegar**: hasta su despliegue, la plantilla ofrece `primero` y `segundo` del YAML, la bandeja no tiene `tipo_reclamacion` y el volcado manda siempre `0002`. El despliegue aplica el primer `ALTER TABLE` (§2) |
 
 > **Precisión del 2026-09-24 (F-013).** La fila de la mudanza sigue siendo
 > cierta: F-013 está implementada en su rama y **no desplegada**. Deja de
@@ -1816,4 +2172,17 @@ siendo verdad después.
 | Los eventos del volcado en la base, y su DDL | `services/postventa-api/infrastructure/persistencia/repositorio_volcado_pg.py`, `services/postventa-api/infrastructure/persistencia/sentencias_volcado.py` y `services/postventa-api/infrastructure/persistencia/sql/16_volcados_sigrid.sql` |
 | Abrir y cerrar la ventana del volcado | `infra/27_ventana_volcado.ps1` |
 | Las fotos de Sigrid del volcado, solo lecturas | `infra/28_volcado_lectura_sigrid.ps1` |
+| Diseño completo y decisiones de las reclamaciones de Sigrid en la revisión y de la guarda del ensayo | `specs/F-065-revision-sigrid-backend/` |
+| El cruce y el veredicto, puros | `services/postventa-api/domain/models/sigrid_bandeja.py` |
+| El puerto de la lectura de las reclamaciones | `services/postventa-api/domain/ports/reclamaciones_obra.py` |
+| La aplicación de la ruta | `services/postventa-api/application/pipelines/sigrid_bandeja.py` |
+| La guarda del ensayo | `services/postventa-api/application/pipelines/guarda_sigrid.py` |
+| La ruta `GET /api/revision/sigrid` | `services/postventa-api/interface_adapters/api/sigrid_bandeja.py` |
+| La cuarta lectura de Sigrid y la de la guarda | `services/postventa-api/infrastructure/sigrid/reclamaciones_obra.py` y `services/postventa-api/infrastructure/sigrid/consultas_reclamaciones_obra.py` |
+| Medir en seco las reclamaciones de una obra, solo recuentos | `infra/29_reclamaciones_obra_sigrid.ps1` |
+| Diseño completo y decisiones del tipo de reclamación de Sigrid | `specs/F-072-tipo-reclamacion-sigrid/` |
+| Los tipos de reclamación y el tipo efectivo, puros | `services/postventa-api/domain/models/plantilla_incidencias.py` |
+| La lectura de los tipos de reclamación y su SQL | `services/postventa-api/infrastructure/sigrid/tipos_reclamacion.py` y `services/postventa-api/infrastructure/sigrid/consultas_tipos_reclamacion.py` |
+| La aplicación de esa lectura (filtro, techo y log) | `services/postventa-api/application/pipelines/tipos_reclamacion.py` |
+| La columna `tipo_reclamacion` | `services/postventa-api/infrastructure/persistencia/sql/17_tipo_reclamacion.sql` |
 | Documento gemelo del ecosistema | `azure-apps/postventa_incidencias.md` |

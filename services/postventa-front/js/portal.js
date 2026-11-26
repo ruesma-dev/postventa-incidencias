@@ -14,12 +14,12 @@
 //   ESTADOS        los cinco estados de conest, por código y resumen (R21)
 //   resolverRuta / hashDe / enlaceSeccion   rutas por hash y enlaces (R4-R7, R31, R44, R46, R70)
 //   enConstruccion                          si una sección está en construcción (R62, R66)
+//   marcadaEnConstruccion                   si su pestaña o su paso llevan la marca (R66, R87; F-040 T6a)
 //   pasoDeSeccion                           el paso de la tira que marca una sección (R83, R86)
 //   fichasDeSeccion                         las fichas que nombra su rótulo (R65)
 //   textoPlaceholder / seleccionadasPara    el aviso de un placeholder (R11, R12)
-//   filtrarIncidencias / filtrarBandeja / alternarSeleccion   solo en pantalla (R19, R20)
+//   filtrarIncidencias / alternarSeleccion                    solo en pantalla (R19, R20)
 //   etiquetaEstado / formatoImporte / etiquetaCatalogo        cómo se enseña (R21, R22, R39)
-//   resumenVolcado / etiquetaEstadoVolcado                    el panel de volcado (R40)
 //   buscarPorId                                               abrir una ficha o un detalle (R6)
 //
 // La regla de retirada (`design.md` §7.3): cuando una ficha F-0NN construya su
@@ -50,16 +50,25 @@
    * la raíz (`tests/test_f035_placeholders_vivos.py`), que lo compara con las
    * fichas de `harness/features.json`: cuando una ficha pasa a `done`, el
    * estado de su sección se cambia aquí en el mismo trabajo.
+   *
+   * `enlace` (F-040 T6a, decisión del humano del 2026-11-04): la página real
+   * a la que llevan la pestaña, los pasos de la tira y la tarjeta de una
+   * sección que vive en el portal, en vez de su ruta `#/<id>` de la maqueta;
+   * `null` = su ruta. Hoy solo `bandeja` → `bandeja.html`. La ruta `#/bandeja`
+   * sigue existiendo (`resolverRuta`): solo deja de enlazarse desde ahí. El
+   * `estado` no lo da el enlace sino las fichas (R62): `bandeja` pasó a
+   * `parcial` en el cierre de F-038 (R17 de F-038), la primera de sus fichas
+   * en `done`.
    */
   const SECCIONES = congelarLista([
-    { id: "inicio", etiqueta: "Inicio", fichas: [], pagina: null, estado: "parcial" },
-    { id: "entrada", etiqueta: "Entrada", fichas: ["F-036", "F-037"], pagina: null, estado: "parcial" },
-    { id: "bandeja", etiqueta: "Bandeja de revisión", fichas: ["F-038", "F-039", "F-040", "F-043"], pagina: null, estado: "construccion" },
-    { id: "incidencias", etiqueta: "Incidencias", fichas: ["F-041", "F-042", "F-043", "F-047"], pagina: null, estado: "construccion" },
-    { id: "impresion", etiqueta: "Impresión de partes", fichas: ["F-044"], pagina: null, estado: "construccion" },
-    { id: "partes", etiqueta: "Partes firmados", fichas: ["F-045"], pagina: "partes.html", estado: "parcial" },
-    { id: "economico", etiqueta: "Coste y venta", fichas: ["F-046", "F-047"], pagina: null, estado: "construccion" },
-    { id: "datos", etiqueta: "Datos y datamart", fichas: ["F-048"], pagina: null, estado: "construccion" },
+    { id: "inicio", etiqueta: "Inicio", fichas: [], pagina: null, enlace: null, estado: "parcial" },
+    { id: "entrada", etiqueta: "Entrada", fichas: ["F-036", "F-037"], pagina: null, enlace: null, estado: "parcial" },
+    { id: "bandeja", etiqueta: "Bandeja de revisión", fichas: ["F-038", "F-039", "F-040", "F-043"], pagina: null, enlace: "bandeja.html", estado: "parcial" },
+    { id: "incidencias", etiqueta: "Incidencias", fichas: ["F-041", "F-042", "F-043", "F-047"], pagina: null, enlace: null, estado: "construccion" },
+    { id: "impresion", etiqueta: "Impresión de partes", fichas: ["F-044"], pagina: null, enlace: null, estado: "construccion" },
+    { id: "partes", etiqueta: "Partes firmados", fichas: ["F-045"], pagina: "partes.html", enlace: null, estado: "parcial" },
+    { id: "economico", etiqueta: "Coste y venta", fichas: ["F-046", "F-047"], pagina: null, enlace: null, estado: "construccion" },
+    { id: "datos", etiqueta: "Datos y datamart", fichas: ["F-048"], pagina: null, enlace: null, estado: "construccion" },
   ]);
 
   /**
@@ -106,9 +115,7 @@
    */
   const TITULOS_FICHAS = Object.freeze({
     "F-037": "Entrada desde la web de clientes: el contrato con el proyecto independiente",
-    "F-038": "Bandeja de revisión: editar, descartar y aprobar incidencias antes del volcado",
     "F-039": "Propuesta del industrial al crear la incidencia",
-    "F-040": "Volcar a Sigrid las incidencias aprobadas",
     "F-041": "Ficha de la incidencia: cambiar estado y modificar campos como en Sigrid",
     "F-042": "No procede: justificación obligatoria y email al cliente",
     "F-043": "Operaciones en bloque sobre incidencias",
@@ -124,7 +131,12 @@
    * 2026-09-25). El prefijo del `id` es la sección de la que es la acción, no
    * el bloque donde se pinta: `partes.registrarSinFirma` se dibuja en la
    * tarjeta «Partes firmados» de `inicio` (D-7). `enBloque` marca las que
-   * dicen a cuántas afectarían con la selección actual (R12).
+   * dicen a cuántas afectarían con la selección actual (R12). Desde el cierre
+   * de F-038 (`design.md` §3.2 de F-038) `#/bandeja` ya no tiene filas que
+   * seleccionar: `bandeja.aprobarSeleccionadas` pasó a `enBloque: false`. Con
+   * el de F-040 (`design.md` §4 de F-040) salieron sus tres entradas
+   * (`bandeja.verVolcado`, `bandeja.volcar` y `bandeja.reintentarVolcado`):
+   * el volcado es el panel de `bandeja.html`.
    */
   const PLACEHOLDERS = congelarLista([
     {
@@ -132,27 +144,6 @@
       ficha: "F-037",
       etiqueta: "Ver el contrato de entrada",
       explicacion: "Enseñará el contrato con el que la web de clientes dejará sus incidencias en la misma bandeja, con origen «Web».",
-      enBloque: false,
-    },
-    {
-      id: "bandeja.editar",
-      ficha: "F-038",
-      etiqueta: "Editar",
-      explicacion: "Permitirá corregir los campos de la fila antes del volcado (ubicación, oficio, intervinientes) y dejará constancia de quién y cuándo.",
-      enBloque: false,
-    },
-    {
-      id: "bandeja.descartar",
-      ficha: "F-038",
-      etiqueta: "Descartar",
-      explicacion: "Descartará la fila: no se volcará a Sigrid y quedará en el historial de revisión.",
-      enBloque: false,
-    },
-    {
-      id: "bandeja.aprobar",
-      ficha: "F-038",
-      etiqueta: "Aprobar",
-      explicacion: "Aprobará la fila: solo lo aprobado es candidato al volcado a Sigrid.",
       enBloque: false,
     },
     {
@@ -167,28 +158,7 @@
       ficha: "F-043",
       etiqueta: "Aprobar las seleccionadas",
       explicacion: "Aprobará de una vez todas las filas marcadas de la bandeja.",
-      enBloque: true,
-    },
-    {
-      id: "bandeja.verVolcado",
-      ficha: "F-040",
-      etiqueta: "Ver qué se crearía en Sigrid",
-      explicacion: "Hará un ensayo del volcado, obra a obra y sin crear nada en Sigrid: dirá qué partes se crearían, cuáles ya existían y cuáles se rechazarían. La referencia PVI- de cada parte hace que reintentar no duplique.",
       enBloque: false,
-    },
-    {
-      id: "bandeja.volcar",
-      ficha: "F-040",
-      etiqueta: "Volcar a Sigrid",
-      explicacion: "Creará en Sigrid los partes de lo aprobado, en un lote por obra. Reintentar no duplica: la referencia PVI- hace que lo ya creado vuelva como «ya estaba creado».",
-      enBloque: false,
-    },
-    {
-      id: "bandeja.reintentarVolcado",
-      ficha: "F-040",
-      etiqueta: "Reintentar los rechazados y no procesados",
-      explicacion: "Reenviará, obra a obra, los partes rechazados una vez corregidos y los no procesados; la referencia PVI- impide duplicar lo ya creado.",
-      enBloque: true,
     },
     {
       id: "incidencias.cambiarEstadoBloque",
@@ -321,15 +291,6 @@
   const SIN_COMPLETAR = "sin completar";
   const SIN_ENLAZAR = "sin enlazar";
 
-  /** Nombre del estado del contrato de volcado → clave de su resumen (R40). */
-  const CLAVE_RESUMEN_VOLCADO = Object.freeze({
-    previsto: "previstos",
-    creado: "creados",
-    idempotente: "idempotentes",
-    rechazado: "rechazados",
-    no_procesado: "no_procesados",
-  });
-
   // ── Rutas ─────────────────────────────────────────────────────────────────
 
   /** La sección del catálogo con ese id, o `null`. */
@@ -383,6 +344,8 @@
    * - Desde una página real (una clave de PAGINAS, `design.md` §16.8): la
    *   sección de la página es la actual → `null`; `partes` → `partes.html`;
    *   las demás → `./#/<id>`. Todo en la misma pestaña (R70, R73).
+   * - Una sección con `enlace` (F-040 T6a: `bandeja`) lleva a esa página
+   *   desde los tres sitios, salvo desde la propia página (`null`).
    *
    * Un id o un `desde` desconocidos → `null`, nunca lanza.
    */
@@ -390,15 +353,15 @@
     const seccion = seccionPorId(id);
     if (!seccion) return null;
     if (desde === "portal") {
-      return { href: seccion.pagina || hashDe(seccion.id), nuevaPestana: false };
+      return { href: seccion.pagina || seccion.enlace || hashDe(seccion.id), nuevaPestana: false };
     }
     if (desde === "circuito") {
       if (seccion.pagina !== null) return null;
-      return { href: "./" + hashDe(seccion.id), nuevaPestana: false };
+      return { href: seccion.enlace || "./" + hashDe(seccion.id), nuevaPestana: false };
     }
     if (typeof desde === "string" && Object.prototype.hasOwnProperty.call(PAGINAS, desde)) {
       if (seccion.id === PAGINAS[desde]) return null;
-      return { href: seccion.pagina || "./" + hashDe(seccion.id), nuevaPestana: false };
+      return { href: seccion.pagina || seccion.enlace || "./" + hashDe(seccion.id), nuevaPestana: false };
     }
     return null;
   }
@@ -411,6 +374,20 @@
   function enConstruccion(id) {
     const seccion = seccionPorId(id);
     return seccion !== null && seccion.estado === "construccion";
+  }
+
+  /**
+   * Si la pestaña o el paso de esa sección, vistos desde `desde` (el de
+   * `enlaceSeccion`), llevan la marca de construcción (R66, R87). F-040 T6a:
+   * la marca avisa de que se va a la maqueta; un enlace a la página real de
+   * la sección (`enlace`) no la lleva aunque la sección siga en
+   * construcción. Sin enlace —la pestaña actual de esa página, o un `desde`
+   * desconocido—, la de la sección (R2 y R25 de F-038). Nunca lanza.
+   */
+  function marcadaEnConstruccion(id, desde) {
+    if (!enConstruccion(id)) return false;
+    const enlace = enlaceSeccion(id, desde);
+    return enlace === null || enlace.href !== seccionPorId(id).enlace;
   }
 
   /** El num del primer paso de esa sección, o null; nunca lanza (R83). */
@@ -443,8 +420,9 @@
 
   /**
    * Cuántos elementos marcados cuenta un placeholder en bloque (R12): la
-   * selección de la sección de su prefijo (`incidencias.*`, `bandeja.*`,
-   * `impresion.*`). Cualquier otro, cero.
+   * selección de la sección de su prefijo (`incidencias.*`, `impresion.*`;
+   * `bandeja.*` ya no tiene selección desde el cierre de F-038). Cualquier
+   * otro, cero.
    */
   function seleccionadasPara(id, selecciones) {
     const prefijo = String(id || "").split(".")[0];
@@ -494,17 +472,6 @@
         const donde = [fila.cod, fila.descripcionCorta, fila.descripcionLarga].map(normalizar).join("\n");
         if (donde.indexOf(texto) === -1) return false;
       }
-      return true;
-    });
-  }
-
-  /** R19, para la bandeja: origen, estado de revisión y obra, todos a la vez. */
-  function filtrarBandeja(filas, filtros) {
-    const f = filtros || {};
-    return (filas || []).filter(function (fila) {
-      if (f.origen && fila.origen !== f.origen) return false;
-      if (f.estado && fila.estado !== f.estado) return false;
-      if (f.obra && fila.obra !== f.obra) return false;
       return true;
     });
   }
@@ -560,26 +527,6 @@
     return entrada.cod + " · " + entrada.res;
   }
 
-  // ── El panel de volcado (R40) ─────────────────────────────────────────────
-
-  /** Cuenta por estado con los nombres del resumen del contrato. */
-  function resumenVolcado(partes) {
-    const resumen = { previstos: 0, creados: 0, idempotentes: 0, rechazados: 0, no_procesados: 0 };
-    (partes || []).forEach(function (parte) {
-      const clave = Object.prototype.hasOwnProperty.call(CLAVE_RESUMEN_VOLCADO, parte.estado)
-        ? CLAVE_RESUMEN_VOLCADO[parte.estado]
-        : null;
-      if (clave) resumen[clave] += 1;
-    });
-    return resumen;
-  }
-
-  /** La etiqueta legible de un estado del volcado; uno desconocido, tal cual. */
-  function etiquetaEstadoVolcado(estado, estados) {
-    const entrada = (estados || []).find(function (e) { return e.cod === estado; });
-    return entrada ? entrada.etiqueta : String(estado);
-  }
-
   const Portal = {
     SECCIONES: SECCIONES,
     PAGINAS: PAGINAS,
@@ -591,20 +538,18 @@
     hashDe: hashDe,
     enlaceSeccion: enlaceSeccion,
     enConstruccion: enConstruccion,
+    marcadaEnConstruccion: marcadaEnConstruccion,
     pasoDeSeccion: pasoDeSeccion,
     fichasDeSeccion: fichasDeSeccion,
     placeholderPorId: placeholderPorId,
     seleccionadasPara: seleccionadasPara,
     textoPlaceholder: textoPlaceholder,
     filtrarIncidencias: filtrarIncidencias,
-    filtrarBandeja: filtrarBandeja,
     alternarSeleccion: alternarSeleccion,
     buscarPorId: buscarPorId,
     etiquetaEstado: etiquetaEstado,
     formatoImporte: formatoImporte,
     etiquetaCatalogo: etiquetaCatalogo,
-    resumenVolcado: resumenVolcado,
-    etiquetaEstadoVolcado: etiquetaEstadoVolcado,
   };
 
   if (typeof window !== "undefined") {

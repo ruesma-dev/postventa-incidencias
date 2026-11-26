@@ -25,6 +25,27 @@
 > común; **N-3** **todo en el listado, una sola ruta** (la ficha bajo demanda
 > desaparece), con la lista cerrada de campos de R33, para poder buscar y
 > filtrar por propietario o teléfono en la página.
+>
+> **Conciliación con `dev` `f7f63da` (2026-10-28, spec-author).** Dos clases de
+> cambio, marcadas cada una en su sitio:
+>
+> - **Ajustes a la realidad del código** (no cambian ninguna decisión): R24
+>   (el cronómetro de F-060 no se puede usar tal cual para la línea ni para
+>   `proceso_nuevo`), R8 (dónde vive el 500.000 en la pasarela), y en
+>   `design.md` la base, rutas de ficheros y piezas heredadas. Marcados
+>   «*Conciliado el 2026-10-28*».
+> - **Lo nuevo: la guarda del ensayo** (§12, R41–R49 y R70–R71), por la
+>   decisión del humano del 2026-10-28 (C-4 de F-040: «Registrar» sincroniza
+>   con Sigrid antes de registrar). **PENDIENTE DE OK del humano**: choca con
+>   R26, R27 y `design.md` §13 aprobados, y con R9 y R11 de F-059; las
+>   preguntas, numeradas S-1 a S-9, en `design.md` §16. R26 y R27 **no se han
+>   cambiado**: llevan una nota que remite a S-1.
+>
+> **Enmiendas tras la review del Bloque A2 (2026-10-28).** Decisiones del humano
+> sobre las lecturas 1, 2, 3, 4 y 9 de `progress/review_F-065.md` («Review del
+> Bloque A2»): R12, R13, R20, R21 y R41 (esta última, **enmienda del humano a
+> S-3**). Y una del líder sobre la lectura 6, que va a T5 (`tasks.md`). Marcadas
+> «*Enmienda del 2026-10-28*» en su sitio.
 
 ## 0 · De dónde sale
 
@@ -96,6 +117,18 @@ está mal formada o la pasarela no responde, ENTONCES **503** sin nada a medias.
 Lo transitorio se reintenta con la política de F-036 (`SIGRID_REINTENTOS`,
 `SIGRID_TIMEOUT_S`), que corta muy por debajo de los 230 s del balanceador.
 
+> *Conciliado el 2026-10-28.* El 500.000 es el `MAX_ALLOWED_ROWS` de las App
+> Settings de `func-sigridapi-dev-huyke`, la instancia que usa todo el
+> ecosistema (`azure-apps/sigrid_api.md` §4.1, leído el 2026-08-18 y releído el
+> 2026-09-30); el defecto del código es 1.000. La propia §4.1 avisa: «500.000
+> filas es el tope que acepta la aplicación, no una recomendación… paginar
+> sigue siendo obligatorio» para volúmenes grandes; de ahí la contingencia por
+> trozos de `design.md` §4. Y la política de reintentos corta antes de los
+> 230 s, **no** antes de los 45 s del proxy de la Static Web App
+> (`SIGRID_TIMEOUT_S` 35 s × `SIGRID_REINTENTOS` 3): un mal día, quien corta es
+> el proxy, con 504 y sin nada a medias (la ruta no escribe). Es lo mismo que
+> ya pasa con las lecturas de F-036 y F-056; no se cambia aquí.
+
 **R9.** SI las filas son de más de una obra (dos `obride` distintos),
 ENTONCES **409** `obra_ambigua`, como el catálogo de F-036. SI no vuelve
 ninguna fila, ENTONCES **200** con la lista vacía.
@@ -119,8 +152,34 @@ emparejada con ella; **`codigo_distinto`** (aviso) si la emparejada tiene un
 `con.cod` distinto del `sigrid_cod` guardado; **`anulada_en_sigrid`** (aviso)
 si la emparejada está en `NPR`.
 
+> *Enmienda del 2026-10-28 (decisiones del humano, lecturas 1 y 2 de la review
+> del Bloque A2).*
+>
+> - **Dónde va cada código.** El código que guarda nuestra base viaja en un
+>   campo propio del hallazgo, **`guardado_cod`** (R20), y **solo** en
+>   `volcada_no_encontrada` y `codigo_distinto`; en los demás tipos es `null`.
+>   `sigrid_cod` es siempre el `cod` de una reclamación que está en
+>   `reclamaciones` de la misma respuesta, o `null`: en `volcada_no_encontrada`
+>   es `null` (no hay reclamación); en `codigo_distinto` y `anulada_en_sigrid`,
+>   la emparejada.
+> - **`codigo_distinto` con varias.** SI la incidencia `volcada` tiene dos o
+>   más reclamaciones emparejadas (R13 bis) y el código guardado **está entre
+>   ellas**, ENTONCES **no** se da `codigo_distinto`: el duplicado ya lo enseña
+>   `varias_en_sigrid`. SI no está entre ellas, se da, con la emparejada (la de
+>   código mayor) en `sigrid_cod`.
+> - **Las demás comprobaciones de R12** (`anulada_en_sigrid`) se hacen
+>   **solo** contra la emparejada, la de código mayor (R13 bis): que otra de
+>   las suyas esté en `NPR` no da `anulada_en_sigrid`.
+
 **R13.** Una reclamación emparejada con una incidencia **no** entra en los
 criterios R14–R15 frente a esa misma incidencia; sí frente a las demás.
+
+> *Enmienda del 2026-10-28 (decisión del humano, lectura 3 de la review del
+> Bloque A2).* Con dos o más (R13 bis), **ninguna** de las reclamaciones que
+> llevan la referencia `PVI-` de una incidencia se cruza por criterios con
+> ella, no solo la de código mayor: son sus propios partes, y
+> `varias_en_sigrid` ya los enseña. Frente a las demás incidencias, todas
+> entran en los criterios.
 
 **R13 bis.** SI dos o más reclamaciones están emparejadas con la misma
 incidencia, ENTONCES **`varias_en_sigrid`** (conflicto) con todos los códigos,
@@ -178,7 +237,12 @@ sin base y sin reloj, en **una sola función** de cruce.
   `incidencia_id` solo si está emparejada, y `ficha` con los campos de R33
   (`null` lo que no haya);
 - `hallazgos`: cada uno `{tipo, severidad, incidencia_id, sigrid_cod,
-  sigrid_cods, criterios, parecido}`;
+  sigrid_cods, guardado_cod, criterios, parecido}` (*enmienda del
+  2026-10-28*, `guardado_cod`): `sigrid_cod`, el `cod` de una reclamación de
+  `reclamaciones` o `null`; `sigrid_cods`, **siempre** códigos de Sigrid, y
+  solo no vacío en `varias_en_sigrid` (todas las emparejadas, de mayor a
+  menor); `guardado_cod`, el código que guarda nuestra base, solo en
+  `volcada_no_encontrada` y `codigo_distinto`, `null` en los demás (R12);
 - `incidencias`: por cada incidencia con algún hallazgo, indexado por
   `incidencia_id`, `{estado, unidad_codigo, ubicacion, oficio_codigo,
   descripcion, coincidencias_total}` de los **vigentes**;
@@ -189,6 +253,22 @@ sin base y sin reloj, en **una sola función** de cruce.
 **R21.** Las reclamaciones deben ir en orden estable: fecha descendente
 (`null` al final) y, a igual fecha, código descendente. Los hallazgos, por
 severidad (conflicto primero), tipo, `incidencia_id` y código.
+
+> *Enmienda del 2026-10-28 (decisión del humano, lectura 9 de la review del
+> Bloque A2).* Concretado, porque es contrato con F-064:
+>
+> - **El tipo**, en el orden del enumerado (`coincide`, `ya_en_sigrid`,
+>   `varias_en_sigrid`, `volcada_no_encontrada`, `codigo_distinto`,
+>   `anulada_en_sigrid`, `referencia_desconocida`); **`incidencia_id`**
+>   ascendente, con `null` delante.
+> - **Los `coincide` de una misma incidencia** salen en el **orden de R18**:
+>   a igual severidad, fecha de la reclamación descendente (`null` al final)
+>   y, a igual fecha, código descendente. Así, tomar los `coincide` de una
+>   incidencia en el orden de `hallazgos` (filtrando por `incidencia_id` y
+>   `tipo`) da exactamente el orden de R18 —primero los de conflicto—, y la
+>   página toma los primeros **sin reordenar**.
+> - **Los demás tipos**, a igual severidad, tipo e `incidencia_id`, por
+>   `sigrid_cod` ascendente (`null` delante).
 
 **R22.** Ninguna respuesta, tampoco las de error, debe llevar el `oid` ni el
 correo de quien revisa o vuelca, el `ide` de ningún concepto ni persona, la
@@ -211,6 +291,24 @@ recuentos: reclamaciones, incidencias evaluadas, hallazgos por severidad y los
 bytes de la respuesta. **Nunca** un texto de Sigrid o de la bandeja, un nombre,
 un teléfono, un correo, una referencia, un código de reclamación ni un `oid`.
 
+> *Conciliado el 2026-10-28* con `interface_adapters/api/tiempos.py`, que no se
+> toca (§9.3 de `design.md`):
+>
+> - `Cronometro.linea()` escribe **literalmente** `F-060 tiempos del
+>   listado: …`; la línea de F-065 la compone el borde con `tramos()`,
+>   `total()` y `calculo()`, con el mismo formato de números (tres decimales).
+> - `calculo()` es «el tramo `aplicacion` menos lo que sumaron los puertos
+>   medidos»: la lista de tramos de R24 gana **`aplicacion`** (que envuelve la
+>   llamada a `mirar_sigrid`), y `calculo` sale de él.
+> - `es_primera_peticion()` es **un solo indicador por proceso, el del
+>   listado**: si el borde de F-065 lo llamara, se lo comería y la línea de
+>   F-060 diría `proceso_nuevo=False` cuando no lo es, que es cambiar sus logs
+>   (R26). `proceso_nuevo` de F-065 sale de un indicador **propio** del módulo
+>   del borde, con el mismo patrón (un `bool` y un `threading.Lock`), y la línea
+>   lleva además `segundos_de_proceso` (`segundos_de_proceso()`, que no consume
+>   nada). Un test fija que pedir esta ruta no cambia el `proceso_nuevo` del
+>   siguiente listado.
+
 **R25.** El adaptador debe registrar la obra, las filas, si llegó al techo o
 vino `truncated`, y los segundos de la lectura, **y nada más**.
 
@@ -221,9 +319,23 @@ las tres rutas del volcado deben quedar **sin cambios** de contrato, de número
 de lecturas de Sigrid y de logs. `motivos_no_aprobable` **no gana ningún
 motivo** (Q-4).
 
+> *Nota del 2026-10-28 (no cambia el texto aprobado).* La guarda del ensayo
+> (§12) cambia `POST /api/volcado/ensayo`: una clave opcional en el cuerpo,
+> una lectura más de Sigrid, dos motivos de exclusión y un bloque más en la
+> respuesta. Si el humano la aprueba, R26 se lee «…y **dos** de las tres rutas
+> del volcado (el panel y `volcar`) sin cambios; el ensayo cambia exactamente
+> lo de R43–R48». Pregunta **S-1** de `design.md` §16.
+
 **R27.** Ninguna pieza nueva o tocada debe nombrar una ruta de la pasarela que
 no sea `/api/sql/read`, ni importar las escrituras del ERP
 (`infrastructure/sigrid/escrituras.py`, `graficos.py`, `volcado.py`).
+
+> *Nota del 2026-10-28 (no cambia el texto aprobado).* Con la guarda, se
+> tocan piezas de F-059 que **ya** construyen el ensayador
+> (`interface_adapters/api/volcado.py` importa `construir_ensayador`, que
+> compone el adaptador de `partes-reclamacion`). Si el humano la aprueba, R27
+> se lee «ninguna pieza **nueva** de F-065…; las de F-059 que se tocan
+> conservan sus importaciones y no ganan ninguna». S-1.
 
 **R28.** Sin variables de entorno nuevas, sin DDL, sin dependencias nuevas y
 **sin caché**: cada petición lee Sigrid.
@@ -306,3 +418,161 @@ correo que no sea `@ejemplo.invalid`.
 **R40.** Un test debe fijar que ningún mensaje de error ni ninguna excepción
 que llegue al log lleva el contenido de una fila (la regla del `_mapear`
 heredado), y que las filas del puerto no imprimen sus valores en su `repr`.
+
+## 12 · La sincronización antes de registrar y la guarda del ensayo (nuevo, 2026-10-28, PENDIENTE DE OK)
+
+> **Origen**: decisión del humano del 2026-10-28 (C-4 de la conciliación de
+> F-040): el panel de volcado tendrá un botón **«Registrar»** que **sincroniza
+> con Sigrid antes de registrar**, con la filosofía de `dedicacion`
+> (`azure-apps/dedicacion.md`: antes de escribir se lee lo que ya hay en Sigrid
+> y nunca se duplica; un `truncated` es error y no se escribe nada). El botón
+> hace, en este orden: (1) leer las reclamaciones de la obra y cruzarlas con
+> las aprobadas —esta ficha—; (2) enseñar qué va, qué ya existe y qué choca,
+> con el recuento por unidad; (3) solo entonces ensayar y volcar (F-059). Para
+> que la regla la garantice el **backend** y no el front, el **ensayo** de
+> F-059 vuelve a mirar Sigrid y aplica la misma regla.
+>
+> Numeración: R41–R49 y R70–R71 (R50–R69 son de F-064). **Todo este bloque
+> está pendiente de OK del humano**: las decisiones que encierra son S-1 a S-9
+> de `design.md` §16, cada una con la recomendación con la que está escrito.
+
+**R41.** *(S-2, S-3.)* El sistema debe dar a cada incidencia **candidata al
+volcado** (`aprobada` o `en_duda`, `es_candidata` de F-056) **un** veredicto,
+calculado en el **dominio puro** por la **misma** función en la ruta de F-065 y
+en el ensayo, a partir de **todos** sus pares (no solo los 10 de R18), con esta
+precedencia:
+
+1. **`se_enlaza`** si tiene una reclamación emparejada por `PVI-` (hallazgo
+   `ya_en_sigrid` o `varias_en_sigrid`): mandarla **no puede crear** otro
+   parte —la pasarela la devuelve `idempotente` (misma UPV) o la rechaza
+   `referencia_en_conflicto` (otra UPV, o más de una)—, y el `idempotente` del
+   ensayo la deja `volcada` (R13 y R27 de F-059);
+2. **`ya_existe`** si tiene un `coincide` con **los dos** criterios
+   (`misma_unidad_oficio_ubicacion` **y** `misma_unidad_descripcion_parecida`)
+   con una reclamación **abierta** (`SAT`, `PTE`);
+3. **`choca`** si tiene algún otro `coincide` de severidad **conflicto**;
+4. **`va`** en todos los demás casos, también con avisos (reincidencias en
+   `TER`/`CER`).
+
+Cada veredicto lleva los **códigos** de las reclamaciones que lo deciden, en el
+orden de R18: la emparejada en `se_enlaza`; las de los dos criterios en
+`ya_existe`; **todas** las de conflicto en `choca`; ninguno en `va`.
+
+> *Enmienda del 2026-10-28: **enmienda del humano a S-3*** (lectura 4 de la
+> review del Bloque A2). SI la reclamación emparejada de una candidata —la de
+> código mayor, R13 bis— está en **`NPR`** (anulada en Sigrid), ENTONCES el
+> veredicto es **`choca`**, no `se_enlaza`: mandarla la dejaría `volcada`
+> enlazada a un parte anulado (el `idempotente` de la pasarela), y eso exige
+> la **confirmación explícita** en el ensayo, como el resto de `choca` (R45:
+> sin ella, `conflicto_sin_confirmar`). Va **antes** de la regla 1 en la
+> precedencia: una candidata emparejada con una `NPR` es `choca` aunque
+> también tenga un `ya_existe` o un `choca` por criterios. Sus códigos: **solo
+> el de la emparejada**, porque es la que decide lo que hará la pasarela (no
+> puede crear otro parte, así que los `coincide` no cambian nada). Que otra de
+> las suyas (no la mayor) esté en `NPR` no cambia el veredicto, como en R12.
+> La regla 1 se lee entonces «`se_enlaza` si tiene una reclamación emparejada
+> por `PVI-` **que no está en `NPR`**».
+>
+> *Enmienda del 2026-10-29: **decisión del humano sobre L-3*** (review de la
+> primera mitad del Bloque A4 bis). La regla 0 vale igual SI el estado de la
+> emparejada **no es ninguno de los cinco conocidos o viene vacío** (`None`):
+> el veredicto es **`choca`**, con el mismo código (solo el de la emparejada) y
+> la misma confirmación explícita. Si no se sabe en qué estado está el parte,
+> lo mira una persona. La regla 1 se lee entonces «`se_enlaza` si tiene una
+> reclamación emparejada por `PVI-` **en PTE, SAT, TER o CER**».
+
+**R42.** *(S-9.)* CUANDO la ruta de R1 responde 200, la respuesta debe llevar
+además un bloque **`volcado`** —aditivo: R20 no pierde ni cambia nada—:
+`{candidatas, por_veredicto: {va, se_enlaza, ya_existe, choca}, por_unidad:
+{<unidad_codigo>: {va, se_enlaza, ya_existe, choca}}, veredictos:
+[{incidencia_id, unidad_codigo, estado, veredicto, sigrid_cods}]}`, con las
+candidatas de la obra en el orden de R25 de F-056 y las unidades por código.
+Es lo que enseña el paso (2) del botón «Registrar» de F-040.
+
+**R43.** *(S-1, S-4.)* El cuerpo de `POST /api/volcado/ensayo` debe admitir,
+además de las cuatro claves de R9 de F-059, **una clave opcional**
+`conflictos_confirmados`: una lista de como mucho `N` objetos con
+**exactamente** `incidencia_id` (un UUID que está en `incidencias`, sin
+repetir) y `sigrid_cods` (lista de 1 a 50 códigos **distintos** con la forma
+`RS<aa>.<mm>/<4 cifras>`, `PATRON_COD_PARTE` de F-059). SI no cumple eso,
+ENTONCES **400** `peticion_invalida` antes de construir ningún adaptador y sin
+repetir nada de lo recibido. Sin la clave, es una lista vacía. El resto de R9
+no cambia (también: `commit` y `confirmado` siguen siendo 400).
+
+**R44.** *(S-5.)* CUANDO, tras la selección de R11 de F-059, el ensayo tiene
+algo que mandar, el sistema debe hacer **una** lectura de Sigrid de las
+reclamaciones de la obra **solo de las unidades de lo que se va a mandar**
+(como mucho `N` códigos de unidad, todos por marcador `?`), con las columnas de
+R6 **sin** los campos de R33 (la guarda no lee ni un dato personal), el techo
+de R8 y la comprobación de `truncated` y de obra única de R8 y R9; cruzar con
+R10–R17 y R36; y dar el veredicto de R41. **Después** de la selección y
+**antes** del login de Sigrid (F-009) y del lote. Si la selección no deja nada
+que mandar, **no** lee Sigrid (como hoy no hay login).
+
+**R45.** *(S-2, S-3, S-4.)* Con el veredicto de R44, el ensayo debe:
+
+- **excluir sin mandarla**, con el motivo nuevo **`duplicada_en_sigrid`** y el
+  primer código de su veredicto en `sigrid_cod`, toda incidencia `ya_existe`;
+- **excluir sin mandarla**, con el motivo nuevo **`conflicto_sin_confirmar`** y
+  el primer código **no confirmado** en `sigrid_cod`, toda incidencia `choca`
+  cuyos códigos de conflicto **no estén todos** en su entrada de
+  `conflictos_confirmados` (una reclamación que choca y que apareció después de
+  confirmar exige confirmarla también);
+- **mandar** las `choca` con todos sus códigos confirmados, las `se_enlaza` y
+  las `va`, en el orden pedido, como hoy.
+
+Una confirmación de una incidencia que ya no choca se ignora y se cuenta. SI
+tras la guarda no queda nada que mandar, ENTONCES la respuesta de «nada que
+mandar» de F-059 (`ensayo_id: null`), **sin** login ni lote.
+
+> *Enmienda del 2026-10-28 (consecuencia de la enmienda a S-3, R41).* «Sus
+> códigos de conflicto» son **los códigos de su veredicto**: en una `choca`
+> por una emparejada en `NPR`, el de esa emparejada. Confirmarlo es confirmar
+> que se enlace con el parte anulado; sin confirmarlo, sale
+> `conflicto_sin_confirmar` con ese código en `sigrid_cod`.
+
+**R46.** *(S-8.)* SI la lectura de la guarda falla —la pasarela no responde,
+responde mal formado o fuera de entorno— ENTONCES **503**
+`sigrid_no_disponible`; SI viene con `truncated` o llega al techo, **409**
+`reclamaciones_sin_verificar` con el número de filas; SI son filas de más de
+una obra, **409** `obra_ambigua`. En los tres casos **no se ensaya**: ni login,
+ni lote, ni ensayo guardado, ni nada a medias. Sin interruptor que apague la
+guarda (R28: sin variables nuevas).
+
+**R47.** La respuesta 200 del ensayo debe llevar además un bloque **`sigrid`**
+—aditivo: las claves de R12 de F-059 no cambian, `resumen` tampoco y las
+`excluidas` conservan su forma `{incidencia_id, motivo, sigrid_cod}`—:
+`{leido_at_utc, reclamaciones_leidas, veredictos: [{incidencia_id, veredicto,
+sigrid_cods, confirmada}]}` por cada incidencia que pasó por la guarda, en el
+orden pedido; y `sigrid: null` cuando la guarda no leyó (R44).
+
+**R48.** El ensayo debe dejar **una** línea `F-065 guarda del ensayo` por
+lectura, con la obra, la `llamada_id` (el `ensayo_id`, o `-` si no se guardó),
+las unidades leídas (**cuántas**, no cuáles), las reclamaciones leídas, cuántas
+incidencias por veredicto, cuántas excluidas por cada motivo nuevo, cuántas
+mandadas con conflicto confirmado, cuántas confirmaciones sobrantes y los
+segundos de la lectura; y una línea por incidencia mandada con conflicto
+confirmado con su `incidencia_id` y **cuántos** códigos confirmó. **Nunca** un
+código de reclamación, un texto de Sigrid ni nada de R33 (R38).
+
+**R49.** *(S-6, S-7.)* `POST /api/volcado/volcar` y `GET /api/volcado` **no
+cambian** —ni contrato, ni lecturas de Sigrid, ni logs—: el volcado solo manda
+lo que un ensayo vigente (≤ 30 min, R17 de F-059) dio `previsto`, así que lo
+que la guarda excluye no puede volcarse. La confirmación **no se guarda** en la
+base (sin DDL): consta en el log de R48. Un test debe fijar, con fixtures, que
+el veredicto de una incidencia es **el mismo** con la lectura de toda la obra
+(R5) y con la de sus unidades (R44), salvo el caso escrito de una referencia
+`PVI-` en otra unidad (que la pasarela rechaza igualmente).
+
+**R70.** *(Medición, S-5.)* `infra/29_reclamaciones_obra_sigrid.ps1` debe
+admitir `-Unidades` (una lista de códigos) y lanzar entonces **la misma
+consulta** que la lectura de la guarda (texto idéntico para 1 y para 5
+unidades, comprobado por un test), con las reglas de R29: solo lectura, solo
+recuentos, bytes y segundos.
+
+**R71.** *(Medición, MANUAL.)* Antes del bloque de la guarda, el humano mide en
+solo lectura (`tasks.md`, T-A0 bis): el tiempo y los bytes de la lectura de
+toda la 0677 (R5) y de la de una y de cinco unidades (R44), entre ellas la
+VILLA 15; y, tras publicar, la duración del ensayo con la guarda en Application
+Insights. Si la lectura de la obra pasa de ≈ 10 s, o la de la guarda de ≈ 3 s,
+se vuelve al humano antes de seguir.

@@ -104,6 +104,11 @@ SECCIONES = {
 }
 SECCIONES_DEL_PORTAL = [s for s in SECCIONES if s != "partes"]
 
+#: F-040 T6a (decisión del humano, 2026-11-04): las secciones del portal cuya
+#: pestaña lleva a su página real y no a la maqueta (`enlace` en
+#: `Portal.SECCIONES`). La ruta `#/<id>` sigue existiendo; solo no se enlaza.
+ENLACE_REAL = {"bandeja": "bandeja.html"}
+
 #: Los siete tests del circuito que fijan `index.html` en su constante
 #: `INDEX` (`design.md` §1.2, recuadro). Los únicos que F-035 puede tocar.
 TESTS_CON_INDEX = (
@@ -484,7 +489,7 @@ def test_f035_r3_la_barra_del_portal_enlaza_las_ocho_secciones():
     nav = barra(leer_html(PORTAL), "index.html")
     destinos = sorted(a.atributos.get("href", "") for a in nav.elementos() if a.nombre == "a")
 
-    esperados = {f"#/{s}" for s in SECCIONES_DEL_PORTAL} | {"partes.html"}
+    esperados = {ENLACE_REAL.get(s, f"#/{s}") for s in SECCIONES_DEL_PORTAL} | {"partes.html"}
     assert esperados <= set(destinos), f"faltan enlaces en la barra: {sorted(esperados - set(destinos))}"
 
 
@@ -1513,7 +1518,7 @@ def test_f035_r31_la_barra_del_circuito_navega_en_la_misma_pestana():
     enlaces = [e for e in nav.elementos() if e.nombre == "a"]
 
     assert sorted(a.atributos.get("href", "") for a in enlaces) == sorted(
-        f"./#/{s}" for s in SECCIONES_DEL_PORTAL
+        ENLACE_REAL.get(s, f"./#/{s}") for s in SECCIONES_DEL_PORTAL
     )
     problemas = problemas_r31(doc)
     assert problemas == [], "\n".join(problemas)
@@ -2631,9 +2636,10 @@ def test_f035_r56_el_circuito_no_tiene_placeholders():
 # --- R58 · Cuando los filtros no dejan filas, un estado vacío --------------------
 
 #: La lista filtrada que pinta cada sección con filtros (el componente ya la da).
+#: Cierre de F-038 (T8): la bandeja de ejemplo se fue con sus filtros
+#: (`bandejaFiltrada()`); los de la bandeja real son de `bandeja.html`.
 LISTAS_FILTRADAS = {
     "incidencias": "incidenciasFiltradas()",
-    "bandeja": "bandejaFiltrada()",
     "impresion": "impresionFiltrada()",
 }
 
@@ -2721,7 +2727,8 @@ def test_f035_r51_cada_pestana_de_la_barra_marca_su_propia_seccion():
         if a.nombre == "a" and a.atributos.get("href", "").startswith("#/")
     ]
 
-    assert len(pestanas) == len(SECCIONES_DEL_PORTAL)
+    # F-040 T6a: la de la bandeja lleva a bandeja.html, otra página, sin :aria-current.
+    assert len(pestanas) == len(SECCIONES_DEL_PORTAL) - len(ENLACE_REAL)
     for a in pestanas:
         id_seccion = a.atributos["href"][2:]
         esperada = f"seccion === '{id_seccion}' ? 'page' : false"
@@ -2795,27 +2802,10 @@ def test_f035_r55_el_movimiento_reducido_gana_por_especificidad(hoja):
 
 # --- R40 · Cada chip del volcado, en su panel (cambio requerido 2) ---------------
 #
-# «Dry-run siempre primero» es la regla central del volcado: el panel del
-# volcado hecho no puede salir etiquetado «Simulación» ni al revés (mutante S1).
-
-CHIPS_DEL_VOLCADO = {
-    "Simulación": "r.resultado === datos.volcado.dryRun",
-    "Hecho en Sigrid": "r.resultado === datos.volcado.hecho",
-}
-
-
-def test_f035_r40_cada_chip_del_volcado_va_en_su_panel():
-    bloque = seccion(leer_html(PORTAL), "bandeja")
-
-    for texto, condicion in CHIPS_DEL_VOLCADO.items():
-        chip = _uno(
-            [e for e in bloque.elementos() if "rs-chip" in clases(e) and e.texto() == texto],
-            f"chip «{texto}» del volcado",
-        )
-        assert _normaliza(chip.atributos.get("x-show", "")) == condicion, (
-            f"el chip «{texto}» se enseña con x-show=\"{condicion}\", "
-            f"no con «{chip.atributos.get('x-show')}»"
-        )
+# Cierre de F-040 (R57, `specs/F-040-volcado-sigrid/design.md` §4): los chips
+# «Simulación» y «Hecho en Sigrid» se fueron con el panel de volcado de ejemplo
+# de `#/bandeja`, y este test con ellos. «Dry-run siempre primero» lo prueban
+# ahora el panel real y su suite (`tests_js/volcado.test.js`, `test_f040_front.py`).
 
 
 # --- §5.2 · Los errores de la importación de ejemplo ------------------------------
@@ -2829,8 +2819,11 @@ def test_f035_r40_cada_chip_del_volcado_va_en_su_panel():
 # --- R57 · Cada chip pinta el estado que dice (P-R1, :data-estado) ---------------
 
 
-#: Los chips de estado del portal (medido: 5; conest ×3, revisión y volcado).
-CHIPS_DE_ESTADO = 5
+#: Los chips de estado del portal (medido: 4; conest ×3 y volcado). Cierre de
+#: F-038 (T8): el de revisión (`fila.estado`) salió con la tabla de ejemplo de la
+#: bandeja; los estados de revisión los pinta `bandeja.html`. Cierre de F-040
+#: (R57): el de volcado (`p.estado`) salió con su panel de ejemplo: quedan 3.
+CHIPS_DE_ESTADO = 3
 
 
 def test_f035_r57_el_color_de_cada_chip_es_el_del_estado_que_dice_su_texto():
@@ -2925,8 +2918,9 @@ def test_f035_r60_styles_css_no_puede_esconder_ni_desactivar_el_circuito():
 _FICHA_DE_BLOQUE = re.compile(r"^datos\.(\w+)\.ficha$")
 _PENDIENTES_DE_BLOQUE = re.compile(r"datos\.(\w+)\.pendientes")
 #: Los chips F-0NN de los paneles de la maqueta (medido: 10; 8 desde la
-#: enmienda del 2026-10-05, que retiró los dos del panel de F-036 en `entrada`).
-CHIPS_DE_FICHA = 8
+#: enmienda del 2026-10-05, que retiró los dos del panel de F-036 en `entrada`;
+#: 6 desde el cierre de F-040, R57, que retiró los dos de su panel de volcado).
+CHIPS_DE_FICHA = 6
 
 
 def test_f035_r29_el_chip_de_cada_panel_es_la_ficha_de_sus_pendientes():

@@ -255,16 +255,15 @@ const SECCIONES_DEL_PORTAL = SECCIONES_ESPERADAS.map(([id]) => id).filter((id) =
 //: 2026-09-25 (`bandeja.reintentarVolcado`). Se pueden añadir; no cambiar.
 //: Los dos de F-036 (`entrada.elegirExcel`, `entrada.importar`) salieron en la
 //: enmienda del 2026-10-05: F-036 está done y vive en `importar.html` (§16.5).
+//: Cierre de F-038 (T8, su `design.md` §3.2): salen sus tres (`bandeja.editar`,
+//: `bandeja.descartar`, `bandeja.aprobar`), y `bandeja.aprobarSeleccionadas` y
+//: `bandeja.reintentarVolcado` pasan a `enBloque: false`: en `#/bandeja` ya no
+//: hay filas que seleccionar. Cierre de F-040 (R57, su `design.md` §4): salen
+//: sus tres (`bandeja.verVolcado`, `bandeja.volcar`, `bandeja.reintentarVolcado`).
 const PLACEHOLDERS_ESPERADOS = [
   ["entrada.verContratoWeb", "F-037", "Ver el contrato de entrada", false],
-  ["bandeja.editar", "F-038", "Editar", false],
-  ["bandeja.descartar", "F-038", "Descartar", false],
-  ["bandeja.aprobar", "F-038", "Aprobar", false],
   ["bandeja.cambiarIndustrial", "F-039", "Cambiar industrial", false],
-  ["bandeja.aprobarSeleccionadas", "F-043", "Aprobar las seleccionadas", true],
-  ["bandeja.verVolcado", "F-040", "Ver qué se crearía en Sigrid", false],
-  ["bandeja.volcar", "F-040", "Volcar a Sigrid", false],
-  ["bandeja.reintentarVolcado", "F-040", "Reintentar los rechazados y no procesados", true],
+  ["bandeja.aprobarSeleccionadas", "F-043", "Aprobar las seleccionadas", false],
   ["incidencias.cambiarEstadoBloque", "F-043", "Cambiar estado…", true],
   ["incidencias.asignarIndustrialBloque", "F-043", "Asignar industrial…", true],
   ["incidencias.imprimirBloque", "F-044", "Imprimir los partes", true],
@@ -399,8 +398,11 @@ test("f035 R4-R7: las incidencias de los datos de ejemplo se abren por su ruta",
 test("f035 R44: enlaceSeccion desde el portal: #/<id>, y partes.html en la misma pestaña", () => {
   const { enlaceSeccion } = portal();
 
+  // F-040 T6a (decisión del humano, 2026-11-04): `bandeja` lleva a su página
+  // real, bandeja.html, y no a la maqueta; las demás, como estaban.
   for (const id of SECCIONES_DEL_PORTAL) {
-    assert.deepEqual(enlaceSeccion(id, "portal"), { href: `#/${id}`, nuevaPestana: false }, id);
+    const href = id === "bandeja" ? "bandeja.html" : `#/${id}`;
+    assert.deepEqual(enlaceSeccion(id, "portal"), { href, nuevaPestana: false }, id);
   }
   assert.deepEqual(enlaceSeccion("partes", "portal"), { href: "partes.html", nuevaPestana: false });
 });
@@ -410,8 +412,10 @@ test("f035 R31: enlaceSeccion desde el circuito: ./#/<id> en la misma pestaña, 
   // circuito; la remesa en curso la protege la guarda de salida (R78).
   const { enlaceSeccion } = portal();
 
+  // F-040 T6a: `bandeja`, a bandeja.html (la guarda de salida, R78, la cubre igual).
   for (const id of SECCIONES_DEL_PORTAL) {
-    assert.deepEqual(enlaceSeccion(id, "circuito"), { href: `./#/${id}`, nuevaPestana: false }, id);
+    const href = id === "bandeja" ? "bandeja.html" : `./#/${id}`;
+    assert.deepEqual(enlaceSeccion(id, "circuito"), { href, nuevaPestana: false }, id);
   }
   assert.equal(enlaceSeccion("partes", "circuito"), null);
 });
@@ -669,7 +673,8 @@ function problemasDelRecorrido(html, Portal, desde) {
       const ligado = e.atributos[":aria-current"];
       const esperado = `seccion === '${paso.seccion}' ? 'step' : false`;
       // Solo los pasos a una sección del propio portal (`#/<id>`): 06 Cierre
-      // lleva a partes.html, que nunca es la sección visible (R5, R63).
+      // lleva a partes.html, que nunca es la sección visible (R5, R63); y
+      // desde F-040 T6a, 02 y 03 llevan a bandeja.html, igual.
       const delPortal = enlace !== null && enlace.href === `#/${paso.seccion}`;
       if (delPortal && Portal.pasoDeSeccion(paso.seccion) === paso.num) {
         if (ligado !== esperado) problemas.push(`${quien}: :aria-current «${ligado}», no «${esperado}» (R86)`);
@@ -691,12 +696,16 @@ function problemasDelRecorrido(html, Portal, desde) {
     // R87: la marca de construcción, la de la barra. También en el paso
     // actual: si su sección está en construcción, lleva su marca y su
     // aria-label (R25 de F-038 precisa así la última frase de R87).
+    // F-040 T6a (decisión del humano, 2026-11-04), cambio a propósito: la
+    // marca es `marcadaEnConstruccion(seccion, desde)`: los pasos 02 y 03 que
+    // llevan a bandeja.html, la página real, van sin ella; los de
+    // bandeja.html, sin enlace, la siguen llevando.
     for (const ligada of LIGADAS_PROHIBIDAS_EN_UN_PASO) {
       if (ligada in e.atributos) problemas.push(`${quien}: lleva ${ligada} (R86, R87, H-7)`);
     }
     const marcado = "data-construccion" in e.atributos;
     const accesible = e.atributos["aria-label"];
-    if (Portal.enConstruccion(paso.seccion)) {
+    if (Portal.marcadaEnConstruccion(paso.seccion, desde)) {
       if (!marcado) problemas.push(`${quien}: su sección está en construcción y no lleva data-construccion (R87)`);
       if (accesible !== `${paso.etiqueta} (en construcción)`) {
         problemas.push(`${quien}: aria-label «${accesible}», no «${paso.etiqueta} (en construcción)» (R87)`);
@@ -788,7 +797,11 @@ const ESTROPEOS_DEL_RECORRIDO = [
   ],
   [
     ":aria-current en 03 del portal", "index.html", "portal",
-    (html) => html.replace('aria-label="Sigrid (en construcción)">', "aria-label=\"Sigrid (en construcción)\" :aria-current=\"seccion === 'bandeja' ? 'step' : false\">"),
+    // F-040 T6a: el 03 ya no lleva aria-label; se le pone el :aria-current por su href.
+    (html) => html.replace(
+      '<a href="bandeja.html" class="rs-recorrido__paso"><span class="rs-recorrido__num" aria-hidden="true">03</span>',
+      "<a href=\"bandeja.html\" class=\"rs-recorrido__paso\" :aria-current=\"seccion === 'bandeja' ? 'step' : false\"><span class=\"rs-recorrido__num\" aria-hidden=\"true\">03</span>",
+    ),
     /03 Sigrid\): lleva :aria-current y no es el primer paso/,
   ],
   [
@@ -830,43 +843,54 @@ const ESTROPEOS_DEL_RECORRIDO = [
     /05 Parte\): lleva aria-current y el paso actual es 06/,
   ],
   // F-038 (T1 bis, R25): el 03 de bandeja.html es de su sección y no es el actual.
+  // Cierre de F-038 (T8, R17): cambio a propósito, declarado. Con `bandeja` en
+  // `parcial`, 02 y 03 van sin marca: los controles que quitaban la marca del 02
+  // pasan a ponérsela (al 02 y al 03), y los demás estropean el marcado nuevo.
   [
     "un 03 con aria-current=\"step\" en bandeja.html", "bandeja.html", "bandeja.html",
     (html) => html.replace(
-      '<span class="rs-recorrido__paso" data-construccion aria-label="Sigrid (en construcción)">',
-      '<span aria-current="step" class="rs-recorrido__paso" data-construccion aria-label="Sigrid (en construcción)">',
+      '<span class="rs-recorrido__paso"><span class="rs-recorrido__num" aria-hidden="true">03</span>',
+      '<span aria-current="step" class="rs-recorrido__paso"><span class="rs-recorrido__num" aria-hidden="true">03</span>',
     ),
     /03 Sigrid\): es de la sección de esta página y no es el actual/,
   ],
   [
     "el 03 de bandeja.html como enlace al portal", "bandeja.html", "bandeja.html",
     (html) => html.replace(
-      /<span class="rs-recorrido__paso" data-construccion aria-label="Sigrid \(en construcción\)">([\s\S]*?)<\/span><\/li>/,
-      '<a href="./#/bandeja" class="rs-recorrido__paso" data-construccion aria-label="Sigrid (en construcción)">$1</a></li>',
+      /<span class="rs-recorrido__paso">(<span class="rs-recorrido__num" aria-hidden="true">03<\/span>Sigrid)<\/span><\/li>/,
+      '<a href="./#/bandeja" class="rs-recorrido__paso">$1</a></li>',
     ),
     /03 Sigrid\): es de la sección de esta página y no es el actual/,
   ],
   [
-    "el 02 actual de bandeja.html sin su aria-label", "bandeja.html", "bandeja.html",
+    "el 02 actual de bandeja.html con aria-label de construcción", "bandeja.html", "bandeja.html",
     (html) => html.replace(
-      '<span aria-current="step" class="rs-recorrido__paso" data-construccion aria-label="Revisión (en construcción)">',
-      '<span aria-current="step" class="rs-recorrido__paso" data-construccion>',
-    ),
-    /02 Revisión\): aria-label «undefined», no «Revisión \(en construcción\)» \(R87\)/,
-  ],
-  [
-    "el 02 actual de bandeja.html sin su data-construccion", "bandeja.html", "bandeja.html",
-    (html) => html.replace(
-      '<span aria-current="step" class="rs-recorrido__paso" data-construccion aria-label="Revisión (en construcción)">',
+      '<span aria-current="step" class="rs-recorrido__paso">',
       '<span aria-current="step" class="rs-recorrido__paso" aria-label="Revisión (en construcción)">',
     ),
-    /02 Revisión\): su sección está en construcción y no lleva data-construccion/,
+    /02 Revisión\): su sección no está en construcción y lleva aria-label \(R87\)/,
+  ],
+  [
+    "el 02 actual de bandeja.html con data-construccion", "bandeja.html", "bandeja.html",
+    (html) => html.replace(
+      '<span aria-current="step" class="rs-recorrido__paso">',
+      '<span aria-current="step" class="rs-recorrido__paso" data-construccion>',
+    ),
+    /02 Revisión\): su sección no está en construcción y lleva data-construccion/,
+  ],
+  [
+    "el 03 de bandeja.html con data-construccion", "bandeja.html", "bandeja.html",
+    (html) => html.replace(
+      '<span class="rs-recorrido__paso"><span class="rs-recorrido__num" aria-hidden="true">03</span>',
+      '<span class="rs-recorrido__paso" data-construccion><span class="rs-recorrido__num" aria-hidden="true">03</span>',
+    ),
+    /03 Sigrid\): su sección no está en construcción y lleva data-construccion/,
   ],
   [
     "el 02 de bandeja.html sin aria-current", "bandeja.html", "bandeja.html",
     (html) => html.replace(
-      '<span aria-current="step" class="rs-recorrido__paso" data-construccion aria-label="Revisión (en construcción)">',
-      '<span class="rs-recorrido__paso" data-construccion aria-label="Revisión (en construcción)">',
+      '<span aria-current="step" class="rs-recorrido__paso">',
+      '<span class="rs-recorrido__paso">',
     ),
     /02 Revisión\): es el paso de esta página/,
   ],
@@ -956,15 +980,8 @@ test("f035 R8: están los placeholders del inventario, con su ficha, etiqueta y 
   }
 });
 
-test("f035 R8: el volcado explica que va por obra y que reintentar no duplica", () => {
-  const { placeholderPorId } = portal();
-
-  for (const id of ["bandeja.verVolcado", "bandeja.volcar"]) {
-    const { explicacion } = placeholderPorId(id);
-    assert.match(explicacion, /obra/i, `${id}: el volcado va por obra`);
-    assert.match(explicacion, /PVI-/, `${id}: la referencia PVI- evita duplicar`);
-  }
-});
+// Cierre de F-040 (R57): «el volcado explica que va por obra y que reintentar
+// no duplica» salió con sus placeholders; lo dice el panel real de bandeja.html.
 
 test("f035 R8: placeholderPorId encuentra cada entrada y devuelve null si no existe", () => {
   const { PLACEHOLDERS, placeholderPorId } = portal();
@@ -1013,6 +1030,11 @@ test("f035 R12: un placeholder que no es en bloque no habla de la selección", (
   const aviso = textoPlaceholder("ficha.guardar", { seleccionadas: 3 });
 
   assert.doesNotMatch(aviso, /\b3 incidencias\b/);
+  // Cierre de F-038 (T8): los dos de la bandeja que contaban su selección; el
+  // segundo, `bandeja.reintentarVolcado`, salió con el cierre de F-040 (R57).
+  for (const id of ["bandeja.aprobarSeleccionadas"]) {
+    assert.doesNotMatch(textoPlaceholder(id, { seleccionadas: 3 }), /selección actual/, id);
+  }
 });
 
 test("f035 R12: con una sola seleccionada, el aviso va en singular", () => {
@@ -1094,19 +1116,14 @@ test("f035 R19: los filtros se cumplen todos a la vez", () => {
   );
 });
 
-test("f035 R19: la bandeja se filtra por origen, estado de revisión y obra, todos a la vez", () => {
-  const { filtrarBandeja } = portal();
-  const bandeja = [
-    { id: "B1", origen: "Excel", estado: "nueva", obra: "9901" },
-    { id: "B2", origen: "Web", estado: "nueva", obra: "9901" },
-    { id: "B3", origen: "Excel", estado: "aprobada", obra: "9902" },
-    { id: "B4", origen: "Excel", estado: "nueva", obra: "9902" },
-  ];
+// Cierre de F-038 (T8, su `design.md` §3.2): el filtro de la bandeja de ejemplo
+// solo servía a sus filas, que se fueron con F-038; sale con su export. Lo que
+// queda de R19 en la bandeja vive en `bandeja.html` (`js/revision.js`).
+test("f038 R17: filtrarBandeja salió de Portal con las filas de ejemplo de la bandeja", () => {
+  const Portal = portal();
 
-  assert.deepEqual(ids(filtrarBandeja(bandeja, {})), ["B1", "B2", "B3", "B4"]);
-  assert.deepEqual(ids(filtrarBandeja(bandeja, { origen: "Excel" })), ["B1", "B3", "B4"]);
-  assert.deepEqual(ids(filtrarBandeja(bandeja, { estado: "nueva", obra: "9902" })), ["B4"]);
-  assert.deepEqual(ids(filtrarBandeja(bandeja, { origen: "Web", estado: "aprobada" })), []);
+  assert.equal("filtrarBandeja" in Portal, false);
+  assert.doesNotMatch(leer("js/portal.js"), /filtrarBandeja/, "ni en el código ni en su cabecera");
 });
 
 test("f035 R20: alternarSeleccion marca y desmarca sin mutar la lista", () => {
@@ -1191,62 +1208,28 @@ test("f035 R39: etiquetaCatalogo enseña código · resumen, el 0003 como pendie
 });
 
 // ── R40 · El resumen del volcado ────────────────────────────────────────────
+//
+// Cierre de F-040 (R57, `specs/F-040-volcado-sigrid/design.md` §4):
+// `resumenVolcado` y `etiquetaEstadoVolcado` salieron de `js/portal.js` con el
+// panel de ejemplo, y sus cuatro tests con ellas. Que ya no estén lo fija
+// «f040 R57: sin los placeholders del volcado…», al final de este fichero.
 
-test("f035 R40: resumenVolcado cuenta por estado con los nombres del contrato", () => {
-  const { resumenVolcado } = portal();
+// ── Cierre de F-038 (T8) · El detalle de la bandeja abre las filas de F-039 ─
 
-  const resumen = resumenVolcado([
-    { estado: "previsto" },
-    { estado: "previsto" },
-    { estado: "creado" },
-    { estado: "idempotente" },
-    { estado: "rechazado" },
-    { estado: "no_procesado" },
-    { estado: "desconocido" },
-  ]);
+test("f038 R17: abrirFilaBandeja abre cada fila de ejemplo del industrial propuesto (F-039), y cerrar la cierra", () => {
+  conVentanaFalsa(() => {
+    const c = nuevoComponente();
+    const filas = datos().propuestas.filas;
 
-  assert.deepEqual(resumen, {
-    previstos: 2,
-    creados: 1,
-    idempotentes: 1,
-    rechazados: 1,
-    no_procesados: 1,
+    assert.ok(filas.length >= 2, "hay filas de ejemplo del industrial propuesto");
+    assert.equal(c.filaBandeja(), null, "sin abrir, no hay detalle");
+    for (const fila of filas) {
+      c.abrirFilaBandeja(fila.id);
+      assert.equal(c.filaBandeja(), fila, `${fila.id}: el detalle es su fila`);
+    }
+    c.cerrarFilaBandeja();
+    assert.equal(c.filaBandeja(), null);
   });
-});
-
-test("f035 R40: resumenVolcado de una lista vacía es todo cero", () => {
-  const { resumenVolcado } = portal();
-
-  assert.deepEqual(resumenVolcado([]), {
-    previstos: 0,
-    creados: 0,
-    idempotentes: 0,
-    rechazados: 0,
-    no_procesados: 0,
-  });
-});
-
-test("f035 R40: etiquetaEstadoVolcado da la etiqueta legible; un estado desconocido, tal cual", () => {
-  const { etiquetaEstadoVolcado } = portal();
-  const estados = [
-    { cod: "previsto", etiqueta: "Se crearía" },
-    { cod: "no_procesado", etiqueta: "No se llegó a intentar: se puede reenviar" },
-  ];
-
-  assert.equal(etiquetaEstadoVolcado("previsto", estados), "Se crearía");
-  assert.equal(etiquetaEstadoVolcado("no_procesado", estados), "No se llegó a intentar: se puede reenviar");
-  assert.equal(etiquetaEstadoVolcado("raro", estados), "raro");
-  assert.equal(etiquetaEstadoVolcado("previsto", []), "previsto");
-});
-
-test("f035 R40: el resumen de los dos resultados de ejemplo sale de sus filas", () => {
-  const { resumenVolcado } = portal();
-  const { dryRun, hecho } = datos().volcado;
-
-  assert.equal(resumenVolcado(dryRun.partes).creados, 0, "un dry-run no crea nada");
-  assert.ok(resumenVolcado(dryRun.partes).previstos > 0);
-  assert.equal(resumenVolcado(hecho.partes).previstos, 0, "un volcado hecho no deja previstos");
-  assert.ok(resumenVolcado(hecho.partes).creados > 0);
 });
 
 // ── R16 · El componente no llama a nada ─────────────────────────────────────
@@ -1475,11 +1458,13 @@ for (const [pagina, modo] of [
 
 test("f035 R12: seleccionadasPara cuenta la selección de la sección del placeholder", () => {
   const { seleccionadasPara } = portal();
-  const selecciones = { incidencias: ["EJ-0001", "EJ-0002"], bandeja: ["BJ-0004"], impresion: [] };
+  // Cierre de F-038 (T8): la bandeja ya no tiene selección; su prefijo, sin
+  // lista, cuenta cero como cualquier otro.
+  const selecciones = { incidencias: ["EJ-0001", "EJ-0002"], impresion: ["EJ-0003"] };
 
   assert.equal(seleccionadasPara("incidencias.cambiarEstadoBloque", selecciones), 2);
-  assert.equal(seleccionadasPara("bandeja.aprobarSeleccionadas", selecciones), 1);
-  assert.equal(seleccionadasPara("impresion.generarPdf", selecciones), 0);
+  assert.equal(seleccionadasPara("impresion.generarPdf", selecciones), 1);
+  assert.equal(seleccionadasPara("bandeja.aprobarSeleccionadas", selecciones), 0, "la bandeja ya no tiene selección");
   assert.equal(seleccionadasPara("ficha.guardar", selecciones), 0, "la ficha no tiene selección");
   assert.equal(seleccionadasPara("no.existe", selecciones), 0);
   assert.equal(seleccionadasPara("incidencias.imprimirBloque", {}), 0, "sin lista, cero; no lanza");
@@ -1501,22 +1486,22 @@ test("f035 R6: buscarPorId devuelve la fila o null, sin lanzar", () => {
 // única pista: el chip lleva siempre su texto (código y resumen, o la
 // etiqueta legible del volcado).
 
-/** Los códigos de los tres catálogos de estado que pinta el portal. */
+/**
+ * Los códigos de los catálogos de estado que pinta el portal. Cierre de F-038
+ * (T8): los cinco de revisión se fueron con el bloque `bandeja` de la maqueta
+ * (`design.md` §3.2 de F-038); los pinta `bandeja.html`, no el portal. Cierre
+ * de F-040 (R57): los cinco del volcado, con el bloque `volcado`.
+ */
 function codigosDeEstado() {
   const { ESTADOS } = portal();
-  const d = datos();
-  return [
-    ...ESTADOS.map((e) => e.cod),
-    ...d.bandeja.estadosRevision,
-    ...d.volcado.catalogos.estados.map((e) => e.cod),
-  ];
+  return ESTADOS.map((e) => e.cod);
 }
 
-test("f035 R57: cada código de estado (conest, revisión y volcado) tiene su regla [data-estado] en css/portal.css", () => {
+test("f035 R57: cada código de estado de conest tiene su regla [data-estado] en css/portal.css", () => {
   const css = leer("css/portal.css").replace(/\/\*[\s\S]*?\*\//g, " ");
   const codigos = codigosDeEstado();
 
-  assert.equal(codigos.length, 15, "cinco de conest, cinco de revisión y cinco de volcado");
+  assert.equal(codigos.length, 5, "los cinco de conest (los del volcado salieron con el cierre de F-040)");
   const faltan = codigos.filter((cod) => !css.includes(`[data-estado="${cod}"]`));
   assert.deepEqual(faltan, [], `css/portal.css no pinta estos estados: ${faltan.join(", ")}`);
 });
@@ -1535,15 +1520,17 @@ test("f035 R57: todo elemento de index.html con data-estado es un rs-chip con su
   }
   const expresiones = conEstado.map((e) => e.atributos[":data-estado"] || "");
   assert.ok(expresiones.some((x) => /\binc\.estado\b/.test(x)), "los estados de conest de las incidencias");
-  assert.ok(expresiones.some((x) => /\bfila\.estado\b/.test(x)), "los estados de revisión de la bandeja");
-  assert.ok(expresiones.some((x) => /\bp\.estado\b/.test(x)), "los estados de volcado");
+  // Cierre de F-038 (T8): el portal ya no pinta estados de revisión (`fila.estado`).
+  assert.ok(!expresiones.some((x) => /\bfila\.estado\b/.test(x)), "los estados de revisión son de bandeja.html");
+  // Cierre de F-040 (R57): el portal ya no pinta estados de volcado (`p.estado`).
+  assert.ok(!expresiones.some((x) => /\bp\.estado\b/.test(x)), "los estados de volcado son de bandeja.html");
 });
 
 test("f035 R57: ningún estado se pinta fuera de su chip (salvo las opciones de un filtro)", () => {
   const sueltos = elementos(arbol(leer("index.html"))).filter(
     (e) =>
       e.nombre !== "option" &&
-      /\b(etiquetaEstado|estadoVolcado)\(/.test(e.atributos["x-text"] || "") &&
+      /\betiquetaEstado\(/.test(e.atributos["x-text"] || "") &&
       !(":data-estado" in e.atributos),
   );
 
@@ -1631,15 +1618,16 @@ function clasesEn(nodo, ambito) {
 /**
  * Estados del componente que abren, a la vez, la fila i de la bandeja, la
  * incidencia i y el capítulo i: así cada panel de detalle se pinta con cada
- * uno de sus datos de ejemplo.
+ * uno de sus datos de ejemplo. Cierre de F-038 (T8): las filas de la bandeja
+ * de ejemplo son las del industrial propuesto (`propuestas.filas`, F-039).
  */
 function estadosDeDetalle(c) {
   const d = datos();
-  const n = Math.max(d.bandeja.filas.length, d.incidencias.filas.length, d.capitulos.filas.length);
+  const n = Math.max(d.propuestas.filas.length, d.incidencias.filas.length, d.capitulos.filas.length);
   const estados = [];
   for (let i = 0; i < n; i += 1) {
     estados.push(() => {
-      c.filaBandejaAbierta = (d.bandeja.filas[i] || {}).id || null;
+      c.filaBandejaAbierta = (d.propuestas.filas[i] || {}).id || null;
       c.incidenciaAbierta = (d.incidencias.filas[i] || {}).id || null;
       c.capituloAbierto = (d.capitulos.filas[i] || {}).obra || null;
     });
@@ -1746,5 +1734,36 @@ test("f035 R11: el aviso de un placeholder se ve en su tarjeta, y sin aviso no h
     c.placeholder(portal().PLACEHOLDERS[0].id);
     assert.ok(c.aviso, "el placeholder deja su aviso");
     assert.equal(clasesEn(tarjeta, c).has("rs-toast--visible"), true, "con aviso, en su tarjeta");
+  });
+});
+
+// ── F-040 R57 · El cierre de la ficha en el portal ──────────────────────────
+//
+// `specs/F-040-volcado-sigrid/design.md` §4: el volcado es real en
+// `bandeja.html`; en la maqueta no queda nada de F-040 (ni sus tres
+// placeholders, ni sus funciones, ni su título), y el componente sigue
+// etiquetando tipo, forma y oficio con los catálogos mudados.
+
+test("f040 R57: sin los placeholders del volcado, sin sus funciones y sin el título de F-040", () => {
+  const Portal = portal();
+
+  for (const id of ["bandeja.verVolcado", "bandeja.volcar", "bandeja.reintentarVolcado"]) {
+    assert.equal(Portal.placeholderPorId(id), null, `${id} sigue en PLACEHOLDERS`);
+  }
+  assert.deepEqual(Portal.PLACEHOLDERS.filter((p) => p.ficha === "F-040"), [], "ninguna entrada de F-040");
+  assert.equal("resumenVolcado" in Portal, false, "resumenVolcado era del panel de ejemplo");
+  assert.equal("etiquetaEstadoVolcado" in Portal, false, "etiquetaEstadoVolcado era del panel de ejemplo");
+  assert.equal("F-040" in Portal.TITULOS_FICHAS, false, "F-040 está done: sin título");
+});
+
+test("f040 R57: el componente etiqueta tipo, forma y oficio con los catálogos mudados y sin nada del volcado", () => {
+  conVentanaFalsa(() => {
+    const c = nuevoComponente();
+
+    assert.equal(c.tipo("0002"), "0002 · PRIMER LISTADO POSTVENTA");
+    assert.equal(c.forma("1"), "1 · Escrita");
+    assert.equal(c.oficio("0005"), "0005 · Carpintería PVC");
+    assert.equal("estadoVolcado" in c, false, "estadoVolcado era del panel de ejemplo");
+    assert.equal("resumenVolcado" in c, false, "resumenVolcado era del panel de ejemplo");
   });
 });

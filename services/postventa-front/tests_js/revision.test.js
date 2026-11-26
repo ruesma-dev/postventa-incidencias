@@ -24,6 +24,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const Revision = require("../js/revision.js");
+// Enmienda del 2026-10-31 · F-040 T2: bandeja.html lleva desde F-040 el panel
+// de volcado, que vive en el MISMO componente (`appRevision` compone
+// `Volcado.conPanel`, `design.md` §3.3 de F-040). Los recorridos de esta
+// suite evalúan TODO bandeja.html contra el componente, así que el componente
+// de estos tests se compone igual que el de la página. Las aserciones de
+// F-038 no cambian; el doble de `api` no trae las funciones del volcado, y el
+// panel se queda en su error sin tocar nada de la bandeja.
+const Volcado = require("../js/volcado.js");
 
 const CORREO = "revisora@ejemplo.invalid";
 const OTRO_CORREO = "otra.persona@ejemplo.invalid";
@@ -184,9 +192,12 @@ function errorApi(http, codigo, detalle, mensaje) {
   return error;
 }
 
-// --- R4 (a) · los nueve motivos, en su orden -----------------------------------
+// --- R4 (a) · los diez motivos, en su orden -----------------------------------
+// Enmienda de F-040 R66 (Bloque 1 bis, 2026-11-19): eran nueve; F-072 R24 añade
+// `tipo_fuera_de_sigrid` entre `proveedor_ambiguo` y `duplicada`, con el texto
+// de D-1. Lo propio de R66, en `tests_js/f040_tipo.test.js`.
 
-test("f038 R4 (a): los nueve motivos de MotivoNoAprobable, en su orden y con su texto", () => {
+test("f038 R4 (a) [F-040 R66]: los diez motivos de MotivoNoAprobable, en su orden y con su texto", () => {
   assert.deepEqual(Revision.MOTIVOS, [
     "unidad_fuera_de_la_obra",
     "sin_ubicacion",
@@ -196,8 +207,10 @@ test("f038 R4 (a): los nueve motivos de MotivoNoAprobable, en su orden y con su 
     "oficio_fuera_de_la_obra",
     "par_fuera_de_la_obra",
     "proveedor_ambiguo",
+    "tipo_fuera_de_sigrid",
     "duplicada",
   ]);
+  assert.equal(Revision.textoMotivo("tipo_fuera_de_sigrid"), "El tipo de reclamación ya no está vigente en Sigrid: elige otro");
   assert.equal(Revision.textoMotivo("unidad_fuera_de_la_obra"), "La unidad ya no es de la obra en Sigrid");
   assert.equal(Revision.textoMotivo("sin_ubicacion"), "Falta la ubicación");
   assert.equal(Revision.textoMotivo("ubicacion_fuera_de_lista"), "La ubicación no está en la lista");
@@ -499,7 +512,8 @@ const TEXTOS_DE_PARTE = [
   ["referencia_duplicada_en_lote", "La referencia del parte iba repetida en el mismo envío"],
   ["referencia_en_conflicto", "En Sigrid ya hay un parte con esa referencia que no casa (de otra unidad, sin ficha o repetido)"],
   ["unidad_postventa_no_encontrada", "La unidad no está en la obra en Sigrid"],
-  ["tipo_no_valido", "El tipo de reclamación no existe en Sigrid"],
+  // F-040 R65 [D-1] (2026-11-19) sustituye «El tipo de reclamación no existe en Sigrid»: dice qué hacer.
+  ["tipo_no_valido", "El tipo de reclamación no existe o está de baja en Sigrid: cambia el tipo en la revisión y vuelve a aprobarla"],
   ["clase_no_valida", "La clase de reclamación no existe en Sigrid"],
   ["oficio_no_esta_en_la_obra", "El oficio no está en la obra en Sigrid"],
   ["interviniente_no_esta_en_la_obra", "El oficio y el proveedor no están juntos en la obra en Sigrid"],
@@ -717,7 +731,8 @@ test("f038 R21.6: «Ya no se revisa aquí» va con volcada y en duda aunque no t
 
 // --- R5 · el resumen de toda la obra -------------------------------------------------
 
-test("f038 R5: el resumen sale del de la respuesta: seis estados y nueve motivos con su texto", () => {
+// F-040 R66: «nueve motivos» pasa a diez (`tipo_fuera_de_sigrid`); la aserción ya sale de Revision.MOTIVOS.
+test("f038 R5 [F-040 R66]: el resumen sale del de la respuesta: seis estados y diez motivos con su texto", () => {
   const vista = Revision.presentarResumen(resumen());
   assert.equal(vista.total, 10);
   assert.equal(vista.aprobadas, 1);
@@ -1549,7 +1564,7 @@ function componente(guion, extra) {
       guion || {},
     ),
   );
-  const app = Revision.crearAppRevision(Object.assign({ api: api, parametros: "" }, extra || {}));
+  const app = Volcado.conPanel(Revision.crearAppRevision(Object.assign({ api: api, parametros: "" }, extra || {})), { api: api });
   return { app, llamadas };
 }
 
@@ -1992,7 +2007,7 @@ async function rastroDelVolcado(Modulo) {
       revision: () => respuesta({ incidencias: incidencias }),
       historialRevision: { incidencia_id: ID_1, importada: null, revisiones: [] },
     });
-    const app = Modulo.crearAppRevision({ api: api, parametros: "?obra=9901" });
+    const app = Volcado.conPanel(Modulo.crearAppRevision({ api: api, parametros: "?obra=9901" }), { api: api });
     await app.iniciar();
     const filas = app.vista().filas;
     assert.equal(filas.filter((f) => f.lineaVolcado && f.lineaVolcado.includes(OTRO_CORREO)).length, 3, "las tres líneas, pintadas");
@@ -2888,7 +2903,7 @@ function componenteDe(M, guion) {
       guion || {},
     ),
   );
-  return { app: M.crearAppRevision({ api: api, parametros: "" }), llamadas };
+  return { app: Volcado.conPanel(M.crearAppRevision({ api: api, parametros: "" }), { api: api }), llamadas };
 }
 
 /** Lo que se manda de verdad: el cuerpo después de `JSON.stringify` (una clave `undefined` no viaja). */
@@ -3699,7 +3714,10 @@ const MUTANTES_HTML_T5 = [
   ["XS32", problemasDeLaVisibilidad, 'x-show="!historial && !errorHistorial"', 'x-show="!historial || !errorHistorial"'],
   ["XS33", problemasDeLaVisibilidad, '<dd x-show="campo.llegoAsi"', '<dd x-show="!campo.llegoAsi"'],
   ["XS35", problemasDeLaVisibilidad, '<span x-show="cargando"', '<span x-show="!cargando"'],
-  ["DS13", problemasDeCargar, ':disabled="!obra.trim() || cargando"', ':disabled="cargando"'],
+  // Enmienda del 2026-10-31 · F-040, review del Bloque 1 (C-B1-1): «Cargar»
+  // también se deshabilita con el panel de volcado ocupado; el mutante quita la
+  // misma condición de F-038 (`!obra.trim()`) sobre el texto nuevo.
+  ["DS13", problemasDeCargar, ':disabled="!obra.trim() || cargando || volcadoOcupado()"', ':disabled="cargando || volcadoOcupado()"'],
   ["BN10", problemasDeLosOtrosBotones, '<button type="button" @click="cancelarDescarte()"', '<button type="button"'],
   ["BN12", problemasDeLosOtrosBotones, '@click="cancelarFormulario()"\n', "\n"],
   ["FE1", problemasDeLaFilaEquivocada, '@click="aprobar(fila.incidencia_id)"', '@click="aprobar(incidencias[0].incidencia_id)"'],

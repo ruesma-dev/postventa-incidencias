@@ -62,14 +62,19 @@ API_JS = RAIZ_FRONT / "js" / "api.js"
 README = RAIZ_FRONT / "README.md"
 ARCHITECTURE = RAIZ_FRONT.parents[1] / "docs" / "ARCHITECTURE.md"
 
-#: Las migas de `bandeja.html` (R1): `(href, texto)`, en su orden.
-MIGAS_DE_BANDEJA = (("index.html", "Portal de posventa"), ("./#/bandeja", "Bandeja de revisión"))
+#: Las migas de `bandeja.html` (R1): `(href, texto)`, en su orden. F-040 R68 (humano, 2026-11-05)
+#: sustituye el segundo enlace («./#/bandeja») por la miga actual como `<span aria-current="page">`,
+#: sin enlace: aquí queda solo el de la portada; el `span`, en `test_f040_front.py`.
+MIGAS_DE_BANDEJA = (("index.html", "Portal de posventa"),)
 
 #: El texto del pie de la sección `bandeja` (R1, conciliado 2026-10-20).
 PIE_DE_BANDEJA = "Construcciones Ruesma · Posventa · bandeja de revisión."
 
 #: Los scripts propios de la página, en orden de dependencia (R1, R15).
-SCRIPTS_DE_BANDEJA = ["js/config.js", "js/traza.js", "js/api.js", "js/revision.js"]
+# Enmienda del 2026-10-31 · F-040 T2: eran cuatro; el panel de volcado añade
+# `js/volcado.js`, el último (compone su panel sobre `appRevision`, `design.md`
+# §3.3 y §5 de F-040). Los cuatro de antes, en el mismo orden.
+SCRIPTS_DE_BANDEJA = ["js/config.js", "js/traza.js", "js/api.js", "js/revision.js", "js/volcado.js"]
 
 #: La frase de la cabecera (`design.md` §2.2, punto 1).
 FRASE_DE_LA_CABECERA = (
@@ -139,7 +144,8 @@ def test_f038_r1_migas_de_su_seccion_y_sin_subnavegacion():
 @pytest.mark.parametrize(
     ("viejo", "nuevo", "senal"),
     [
-        ('<a href="./#/bandeja" class="rs-enlace">', '<a href="./#/entrada" class="rs-enlace">', "migas"),
+        # F-040 R68: el enlace de la miga a «./#/bandeja» ya no existe; el control estropea el de la portada.
+        ('<a href="index.html" class="rs-enlace">', '<a href="./#/entrada" class="rs-enlace">', "migas"),
         (
             '<h1 class="rs-titulo">',
             '<nav aria-label="Entrada de incidencias" class="rs-subnav"><a href="importar.html" class="rs-subnav__item">x</a></nav>\n'
@@ -218,11 +224,16 @@ def test_f038_r1_sin_datos_reales():
     assert datos_reales(_bandeja()) == []
 
 
-# --- R2 · La pestaña de su sección, actual y en construcción ------------------------------
+# --- R2 · La pestaña de su sección, actual (y sin marca desde el cierre) -----------------
+#
+# Cierre de F-038 (T8, R17): cambio a propósito, declarado. Mientras F-038 no
+# estaba `done`, la pestaña actual llevaba su marca de construcción (R2); con
+# la sección en `parcial`, la pestaña sigue siendo la actual y va SIN marca. El
+# control pasa a cazar la marca puesta.
 
 
 def problemas_r2(html: str) -> list[str]:
-    """La pestaña «Bandeja de revisión» de `bandeja.html`: actual y con su marca (R2). Vacío = correcto."""
+    """La pestaña «Bandeja de revisión» de `bandeja.html`: actual y sin marca (R2, R17). Vacío = correcto."""
     nav = barra(leer_html_texto(html), "bandeja.html")
     pestanas = [e for e in nav.elementos() if "rs-pestana" in clases(e) and e.texto() == "Bandeja de revisión"]
     if len(pestanas) != 1:
@@ -231,23 +242,29 @@ def problemas_r2(html: str) -> list[str]:
     problemas = []
     if pestana.nombre != "span" or "href" in pestana.atributos or pestana.atributos.get("aria-current") != "page":
         problemas.append('la pestaña de su sección es <span aria-current="page">, sin enlace')
-    if "data-construccion" not in pestana.atributos:
-        problemas.append("la pestaña de una sección en construcción lleva data-construccion (R2)")
-    if pestana.atributos.get("aria-label") != "Bandeja de revisión (en construcción)":
-        problemas.append("la pestaña lleva aria-label «Bandeja de revisión (en construcción)» (R2)")
+    if "data-construccion" in pestana.atributos:
+        problemas.append("la sección está en parcial: la pestaña no lleva data-construccion (R17)")
+    if "aria-label" in pestana.atributos:
+        problemas.append("la sección está en parcial: la pestaña no lleva aria-label de construcción (R17)")
     return problemas
 
 
-def test_f038_r2_la_pestana_de_la_bandeja_es_la_actual_y_lleva_su_marca():
+def test_f038_r2_la_pestana_de_la_bandeja_es_la_actual_y_va_sin_marca():
     assert problemas_r2(_bandeja()) == []
 
 
-def test_f038_r2_control_sin_la_marca_salta():
+def test_f038_r2_control_con_la_marca_salta():
     real = _bandeja()
-    viejo = 'data-construccion aria-label="Bandeja de revisión (en construcción)">Bandeja de revisión</span>'
-    assert real.count(viejo) == 1, "el control no encuentra la pestaña marcada"
+    viejo = '<span aria-current="page" class="rs-pestana">Bandeja de revisión</span>'
+    assert real.count(viejo) == 1, "el control no encuentra la pestaña actual"
 
-    assert len(problemas_r2(real.replace(viejo, ">Bandeja de revisión</span>"))) == 2
+    marcada = (
+        '<span aria-current="page" class="rs-pestana" data-construccion '
+        'aria-label="Bandeja de revisión (en construcción)">Bandeja de revisión</span>'
+    )
+    assert len(problemas_r2(real.replace(viejo, marcada))) == 2
+    sin_actual = '<a href="./#/bandeja" class="rs-pestana">Bandeja de revisión</a>'
+    assert len(problemas_r2(real.replace(viejo, sin_actual))) == 1
 
 
 # --- R3, R6, R7 · Obra, filtros y «Cargar más» --------------------------------------------
@@ -420,7 +437,12 @@ def test_f038_r10_control_la_confirmacion_en_el_html_salta():
     assert "confirmado" in _sin_comentarios_html(copia)
 
 
-_FILTROS_DEL_PANEL = re.compile(r"^(?:obra|filtros\.\w+)$")
+# Enmienda del 2026-10-31 · F-040 T2: el panel de volcado trae dos campos que
+# no son de la revisión de una fila —la casilla de lo que choca y el número
+# tecleado para confirmar el volcado (R52, R62 de F-040)—; tienen su propia
+# puerta, que prueba `tests/test_f040_front.py`. Se nombran uno a uno, no
+# `volcado.*`: un campo nuevo cualquiera sigue saltando.
+_FILTROS_DEL_PANEL = re.compile(r"^(?:obra|filtros\.\w+|volcado\.incluidas\[fila\.incidencia_id\]|volcado\.tecleado)$")
 
 
 def campos_fuera_de_su_puerta(html: str) -> list[str]:
@@ -514,12 +536,19 @@ def test_f038_r13_un_solo_beforeunload_que_solo_lee():
 
 
 def problemas_r14(html: str) -> list[str]:
-    """El enlace de la bandeja de `importar.html` a `bandeja.html` (R14). Vacío = correcto."""
+    """El enlace de la bandeja de `importar.html` a `bandeja.html` (R14). Vacío = correcto.
+
+    F-040 T6a (decisión del humano, 2026-11-04): la pestaña «Bandeja de
+    revisión» de la barra y los pasos 02 y 03 de la tira también llevan a
+    `bandeja.html`; los vigilan R70 y R85 de F-035 y no cuentan aquí. Fuera de
+    la barra y de la tira, sigue habiendo un solo enlace.
+    """
     doc = leer_html_texto(html)
     enlaces = [
         e
         for e in doc.elementos()
-        if "bandeja.html" in e.atributos.get("href", "") or "bandeja.html" in e.atributos.get(":href", "")
+        if ("bandeja.html" in e.atributos.get("href", "") or "bandeja.html" in e.atributos.get(":href", ""))
+        and not any("data-barra-portal" in n.atributos or "data-recorrido" in n.atributos for n in e.ancestros())
     ]
     if len(enlaces) != 1:
         return [f"importar.html: {len(enlaces)} enlaces a bandeja.html; tiene que haber uno"]
@@ -554,8 +583,9 @@ def test_f038_r14_importar_enlaza_a_la_bandeja_de_su_obra_en_la_misma_pestana():
 @pytest.mark.parametrize(
     ("estropear", "senal"),
     [
-        (lambda h: re.sub(r'(<a href="bandeja\.html")', r'\1 target="_blank"', h, count=1), "misma pestaña"),
-        (lambda h: re.sub(r'<a href="bandeja\.html"', '<button type="button" href="bandeja.html"', h, count=1).replace(
+        # F-040 T6a: el primer `<a href="bandeja.html"` es ya la pestaña de la barra; el de R14 se busca por su :href.
+        (lambda h: re.sub(r'(<a href="bandeja\.html")( :href)', r'\1 target="_blank"\2', h, count=1), "misma pestaña"),
+        (lambda h: re.sub(r'<a href="bandeja\.html"( :href)', r'<button type="button" href="bandeja.html"\1', h, count=1).replace(
             f"{TEXTO_DEL_ENLACE_DE_IMPORTAR}</a>", f"{TEXTO_DEL_ENLACE_DE_IMPORTAR}</button>", 1), "no un <a>"),
         (lambda h: h.replace("<td x-text=\"fila.ubicacion || '—'\"></td>",
                              "<td x-text=\"fila.ubicacion || '—'\"></td><td><a href=\"bandeja.html\">x</a></td>", 1),
@@ -569,6 +599,20 @@ def test_f038_r14_control_el_enlace_estropeado_salta(estropear, senal):
     assert copia != real, "el control no encuentra lo que estropear"
 
     assert any(senal in p for p in problemas_r14(copia)), problemas_r14(copia)
+
+
+#: Q-11 de F-038 (sí, 2026-11-11): la frase del bloque 3 de `importar.html` en el cierre.
+FRASE_SOLO_LECTURA_DE_IMPORTAR = (
+    "Solo lectura: para revisar, corregir o descartar, la bandeja de revisión (abajo)."
+)
+
+
+def test_f038_q11_importar_ya_no_dice_que_la_revision_llegara():
+    """Cierre de F-038 (T8, Q-11): el bloque 3 de `importar.html` no promete lo que ya existe."""
+    texto = leer_html_texto(IMPORTAR.read_text(encoding="utf-8")).texto()
+
+    assert "llegará con F-038" not in texto
+    assert " ".join(FRASE_SOLO_LECTURA_DE_IMPORTAR.split()) in " ".join(texto.split())
 
 
 # --- R15, R23 · Solo sus rutas, nada en consola ni en el navegador, nada de normalizar ---------

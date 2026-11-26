@@ -1,6 +1,10 @@
 <!-- progress/current.md -->
 # Sesión activa
 
+> ## F-064 · `in_progress` · spec aprobada por el humano el 2026-11-26 (líder)
+> Revisión contra `dev` del spec-author (`ec8fc71`, `progress/spec_F-064.md`) y R-1 = (a), R-2 = (a) decididas por el
+> humano (`ca58b8c`). Siguiente: Bloque B1 (T1, T2) al implementer; un bloque por encargo y parar.
+
 > ## F-066 al backlog y F-064 en revisión de spec (líder, 2026-11-26)
 > F-066 pasa de `blocked` a `pending` por decisión del humano («la f66 pasala a backlog»); su trabajo sigue en
 > `feature/F-066-mudanza-posventa` (Bloque 2 sin review; ver la entrada de F-066 más abajo). F-064 (`spec_ready`, spec

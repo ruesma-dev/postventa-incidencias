@@ -3,11 +3,13 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **73 features**, 38 abiertas y 35 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 1 en Spec aprobada, 0 en To do, 36 en Backlog y 35 en Done.
+Resumen: **73 features**, 38 abiertas y 35 terminadas. Por columna: 1 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 0 en To do, 36 en Backlog y 35 en Done.
 
 ## Review
 
-_Nada esperando revisión._
+| # | Feature | La tiene | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-064 | La bandeja enseña también las incidencias que ya están en Sigrid y los conflictos con lo importado | humano | 5 | critico | `feature/F-064-bandeja-con-sigrid` |
 
 ## Blocked
 
@@ -15,9 +17,7 @@ _Ninguna feature bloqueada._
 
 ## In progress
 
-| # | Feature | La tiene | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-064 | La bandeja enseña también las incidencias que ya están en Sigrid y los conflictos con lo importado | implementer | 5 | critico | `feature/F-064-bandeja-con-sigrid` |
+_Ninguna feature en implementación._
 
 ## Spec aprobada
 
@@ -126,7 +126,7 @@ Alta del 2026-10-26 por petición del humano. Las 16 remesas de su carpeta local
 
 ### F-064 · La bandeja enseña también las incidencias que ya están en Sigrid y los conflictos con lo importado
 
-estado **en curso** · spec aprobada el 2026-11-26 · prioridad 5 · rigor `critico` · SDD sí · rama `feature/F-064-bandeja-con-sigrid`
+estado **en revisión humana** · spec aprobada el 2026-11-26 · prioridad 5 · rigor `critico` · SDD sí · rama `feature/F-064-bandeja-con-sigrid`
 
 Alta del 2026-10-20 por petición del humano: «en la bandeja de revisión deberán poder verse tanto las incidencias que queremos importar que salen del Excel, como las que ya hay en Sigrid y si hay conflictos entre ellas». Hoy la bandeja (F-036, F-056) solo compara lo importado consigo mismo (duplicada dentro de la bandeja) y no lee las reclamaciones de la obra en Sigrid. Decisión del humano (2026-10-20): ficha nueva, justo detrás de F-038 y antes de F-040; F-038 sigue como está. Probablemente se parte por el límite de servicio: backend (leer de sigrid-api, solo lectura, las reclamaciones tip 708 de la obra con su UPV, oficio, ubicación, estado y referencia; cruzarlas con la bandeja) y su parte en bandeja.html. Criterios de conflicto que apunta el humano: misma unidad, oficio y ubicación; y la fila del Excel que ya se volcó desde el portal (referencia PVI-). El resto se decide en la spec, con propuestas del spec-author sobre ejemplos reales de una obra. A decidir también: si un conflicto impide aprobar (motivo nuevo de no aprobable) o solo avisa, y cómo se ven en la lista las incidencias de Sigrid (solo lectura). Coste de la lectura: el listado ya es lento (F-061); medir. SPEC ESCRITA (spec-author, 2026-10-21, worktree postventa-f064, rama feature/F-064-bandeja-con-sigrid) y aprobada por el humano el 2026-10-21 con cambios: partida en F-065 (backend, va antes) y F-064 (la página); se leen TODAS las reclamaciones de la obra con filtros en pantalla; criterios: misma unidad+oficio+ubicación, misma unidad+descripción parecida y el emparejamiento PVI-; un conflicto avisa y pide segundo clic, no bloquea; los datos personales de la reclamación sí se muestran en la página (nunca en logs, repositorio ni tests). Depende de F-065. SPEC APROBADA por el humano el 2026-10-21 (con N-1 a N-3: una lectura con techo 500.000 y truncated → 409; descripción parecida por Jaccard 50 y 2 palabras; datos personales en una sola ruta, sin DNI ni credenciales de i-Sigrid), en la rama feature/F-064-bandeja-con-sigrid (worktree postventa-f064, e38f01b): specs/F-064-bandeja-con-sigrid/ y specs/F-065-revision-sigrid-backend/. Se trae a la rama de F-065 al empezar.
 

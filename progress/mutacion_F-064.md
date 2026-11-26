@@ -7,9 +7,13 @@
 
 ## Método
 
+> **Catálogo exacto (C-B3-1):** `progress/mutacion_F-064_catalogo.json`. Trae los 121 mutantes (S01–S112, R01–R06, E14, E15
+> y E18), con su fichero, la línea en `6972c5c`, cada par `viejo → nuevo` tal cual y el resultado de cada pasada (fallos
+> de node y de pytest, y los tests asesinos). Las tablas de abajo lo resumen con palabras.
+
 - **118 mutantes** escritos a mano en 9 familias, que cubren todo lo que pide T6 (además de sus parientes cercanos). Cada uno
-  es una sustitución exacta, que aparece **una sola vez** en el fichero. El catálogo y el guion viven en el scratchpad de la
-  sesión, no en el repositorio.
+  es una sustitución exacta, que aparece **una sola vez** en el fichero. El catálogo exacto está versionado (arriba). El guion que los
+  aplica era de la sesión.
 - Por cada mutante, el guion: (1) comprueba `git diff --quiet` del fichero; (2) aplica el mutante; (3) corre
   `node --test --test-timeout=60000 "tests_js/*.test.js"` (toda la suite JS, 1264 tests en la pasada 1) y
   `python -m pytest tests/test_f064_front.py tests/test_f040_front.py` (las guardas estáticas de consola, almacenamiento,

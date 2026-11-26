@@ -27,8 +27,9 @@ que en T6 quedan como equivalentes con demostración.
 Revisión **incremental** desde `0b557a6` (pasada 1 del B3: `c7d3032`, `6972c5c`, `e8ec045`; en `azure-apps`,
 `71aab54`). Lo de antes se da por bueno. **Revisión final** de la feature entera contra la spec: `7c9b89c..e8ec045`.
 
-**Veredicto: RECHAZADO.** Un solo cambio requerido, pequeño y sin código: **C-B3-1**. Lo demás está bien, y lo he
-verificado. La segunda pasada solo mirará el commit que lo arregle.
+**Pasada 1 (`94f73a6`): RECHAZADO**, solo por **C-B3-1**. **Pasada 2: revisión incremental desde `94f73a6`**, solo de
+`f62f213` (C-B3-1; solo toca `progress/`, sin código, tests ni spec). **Veredicto final: APROBADO**, con dos condiciones
+fuera del código: T7 (`init.sh`, del líder) y la **aceptación escrita del humano** de S14, S15 y S16, que aún no consta.
 
 **Nivel de rigor:** `critico` (declarado; disparador 3, datos personales). Exige RED con traza, cobertura (N/A con
 motivo: no hay ningún `.py` de producción, solo JS y HTML) y mutación **a mano por familias**, porque `harness.mutacion`
@@ -85,8 +86,8 @@ solo muta Python. Los equivalentes necesitan la aceptación **escrita** del huma
   `.py` de producción; lo justifica el lenguaje). «Evidencias» [x]: falta la fila de workers, que en una campaña a mano
   en serie es 1. RM1 [x] (medida sobre `6972c5c`, el mismo código de producción que HEAD). RM2 N/A (la campaña a mano
   no tiene tiempos de la herramienta). RM3 [x]. RM5 [x] (reproduje los tres y no uno). RM6 [x] (no se quitó ninguna
-  defensa). RM7 [x] (los órdenes de R50 y R58 los matan R03, reproducido por mí, y R04, R01 y R02, según el informe). **[ ] Campaña MANUAL
-  con texto exacto: ver C-B3-1.** Cero supervivientes salvo aceptación escrita: **pendiente del humano** (S14–S16).
+  defensa). RM7 [x] (los órdenes de R50 y R58 los matan R03, reproducido por mí, y R04, R01 y R02, según el informe). **[x] Campaña MANUAL
+  con texto exacto (pasada 2, C-B3-1).** Cero supervivientes salvo aceptación escrita: **pendiente del humano** (S14–S16).
   Capa e2e: N/A (`CAPA E2E: N/A`, sin requisitos `(capa: e2e)`).
 - **C4 ter** — N/A: ninguna ruta sensible declarada tocada (ni `.py`, ni `.ps1`, ni prompts, ni migraciones).
 - **C5** — Pendiente del líder (T7) y de los bloques manuales B4 y B5.
@@ -113,24 +114,24 @@ URL ni `innerHTML`, y `bandeja.html` no tiene ningún `x-html`. `progress/` no t
 
 ### Hallazgos del B3
 
-- **C-B3-1 · media · BLOQUEANTE (C4 bis, campaña MANUAL).** `progress/mutacion_F-064.md` describe cada mutante con
-  palabras («estado invertido»), sin **fichero y línea** ni **texto exacto original → mutado**, y el «(+N)» solo da los
-  fallos a medias. El catálogo exacto **existe**: lo he usado para reproducir 11 filas. Pero vive solo en el scratchpad
-  de la sesión (`…\scratchpad\mut\mutantes.py`, con sus resultados en `resultados_pasada{1,2}.jsonl`), y un reinicio lo
-  borra. CHECKPOINTS: «Sin ese texto exacto el punto NO se marca». F-040 sí lo traía (obs. 3 de su review). **Cambio:**
-  versionar en `progress/` (no como `.py`; p. ej. `progress/mutacion_F-064_catalogo.json`, como `mutacion_F-072.json`,
-  o una tabla en el propio `.md`) una entrada por cada uno de los 121 mutantes (S01–S112, R01–R06, E14, E15, E18).
-  Cada entrada lleva fichero, línea en `6972c5c`, cada par `viejo → nuevo` tal cual, y el resultado con su nº de fallos
-  de node y de pytest. Luego, enlazarlo desde el `.md`. No se toca código ni tests.
+- **C-B3-1 · media · era bloqueante · RESUELTA en `f62f213`.** El informe describía los mutantes solo con palabras, y
+  el catálogo exacto vivía solo en el scratchpad. Ahora `progress/mutacion_F-064_catalogo.json` lo trae y el `.md` lo
+  enlaza. Lo he comprobado entrada a entrada con un guion contra `git show 6972c5c:<fichero>`:
+  - **121** entradas, los mismos ids que el catálogo de la sesión, con fichero, línea y pares `viejo → nuevo`
+    **idénticos**.
+  - Cada `viejo` aparece una sola vez y **en la línea declarada**, aplicando las sustituciones en orden. **0 discrepancias.**
+  - Cada pasada lleva `muerto` y los fallos de node, cancelados y pytest. Totales: 117 muertos, 3 equivalentes y E18 muerto.
+  - Cuadra con mis 11 filas: S05, S40, S106 y R06, 1 fallo; E14, 2; E15, 3; S61, 1; S14–S16, 0. R03 da 5 cancelados
+    más 1 de pytest sobre 1264 tests; los 6 míos, sobre 1275, suman el test S25 de T6.
+  - Sin datos personales: ni correos, ni teléfonos, ni DNI, ni códigos `RS…`.
 - **C-B3-2 · informativa.** En `dev`, la fila de **F-072** de `docs/INTEGRACION.md` §8 dice todavía «Implementada en su
   rama y sin desplegar». La copia de `azure-apps` dice «Desplegada el 2026-11-18». Es una divergencia anterior y ajena
   a F-064 (su test de copia solo compara los párrafos de F-064). Que el líder la apunte.
 - **C-B3-3 · informativa.** `azure-apps` `main` va 4 por delante de `origin`: `71aab54` y 3 commits ajenos (`e09fd49`,
   `19062db`, `96f023e`). El push del humano los sube todos juntos (`pull` y después `push`).
 
-**Para cerrar:** (1) el implementer resuelve C-B3-1 en un commit que solo toca `progress/`, y después viene una review
-incremental de ese commit; (2) el líder: T7 (C1), la **aceptación escrita del humano** de S14, S15 y S16, y para el
-resumen final C-B1-3, C-B1-4, C-B1-5, C-B2-2, C-B2-4, C-B3-2 y C-B3-3.
+**Para cerrar (el líder):** T7 (C1); la **aceptación escrita del humano** de S14, S15 y S16, sin la cual C4 bis no cierra
+en `critico`; y, para el resumen final, C-B1-3, C-B1-4, C-B1-5, C-B2-2, C-B2-4, C-B3-2 y C-B3-3.
 
 **Automejora (propuesta, no aplicada), para `implementer.md` y `arnes-base`:** con la mutación a mano, el catálogo
 ejecutable se versiona en `progress/` en el mismo commit que el informe, nunca solo en el scratchpad.

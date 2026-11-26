@@ -1,115 +1,130 @@
 <!-- progress/review_F-064.md -->
 # F-064 · Review
 
-## Bloque B1 (T1, T2) · 2026-11-26
+> Con el tope de la puerta TAMAÑO (140 líneas) no caben las dos secciones enteras. La del B1 va **resumida**, con su
+> veredicto y todos sus hallazgos. El texto completo: `git show 97f79bb:progress/review_F-064.md`.
 
-Revisión completa del bloque (pasada 1 del B1): `git diff a7130b3..1ccd494` (`073cda9` T1, `1f47041` T2, `1ccd494` informe).
+## Bloque B1 (T1, T2) · 2026-11-26 · resumen
 
-**Veredicto: APROBADO.** Ningún hallazgo bloqueante; seis observaciones (C-B1-1 a C-B1-6), dos de ellas encargos para B2.
+Revisión completa (pasada 1 del B1): `git diff a7130b3..1ccd494`. **Veredicto: APROBADO**, sin hallazgos bloqueantes.
+Rigor `critico` (declarado; disparador 3): RED con traza, mutación **a mano por familias en T6** (`harness.mutacion`
+solo muta Python) y cobertura **N/A con motivo** (ningún `.py` de producción). Ejecutado: `node --test` 1215/1215; RED
+reproducido en copia (69 fail / 2 pass, por la razón correcta); 9 de 9 mutantes de muestra muertos. C1 para el líder
+(P-4). Hallazgos: **C-B1-1** (baja, para B2) anular el primer clic al recargar; **C-B1-2** (baja, para B2) el estilo de
+las líneas desde `esConflicto`; **C-B1-3** y **C-B1-4** (informativas) los textos del `coincide` aviso y de los cinco
+tipos que redactó el implementer, para el resumen al humano; **C-B1-5** (baja) un 502 da el texto genérico;
+**C-B1-6** (informativa) el comando de carpeta de `node --test` no funciona en Node 24.
 
-**Nivel de rigor:** `critico` (declarado en `features.json`; disparador 3, datos personales en la página). Exige RED con
-traza, mutación (aquí **a mano por familias en T6**, porque `harness.mutacion` solo muta Python) y cobertura
-(**N/A con motivo**: el bloque no toca ningún `.py` de producción; el front es JS).
+## Bloque B2 (T3, T4) · 2026-11-26
 
-### Qué se ejecutó
+Revisión completa del bloque (pasada 1 del B2): `git diff 97f79bb..f10cd02` (`5524ae4` T3, `4a77668` T4, `f10cd02`
+informe). Lo aprobado hasta `97f79bb` se da por bueno.
 
-- `node --test "tests_js/*.test.js"` desde `services/postventa-front` sobre `1ccd494`: **1215 tests, 1215 pass, 0 fail**
-  (16,7 s; Node v24.14.1). Coincide con el informe.
-- `bash harness/init.sh` y la suite de Python: **no ejecutados**, por instrucción del líder (los está pasando él en el
-  mismo worktree). C1 queda para el líder; el rojo conocido de `test_f059_r9_timeout…` no se evalúa aquí.
-- **RED reproducido** en una copia de `073cda9` en mi scratchpad (nunca en el árbol): sin módulo, `MODULE_NOT_FOUND` y
-  `fail 1`; con un módulo vacío temporal, **69 fail / 2 pass**, por las razones que declara el informe (44 ×
-  `presentarSigrid is not a function`, 6 × `textoDelPanel`, … y 4 aserciones: las dos exportaciones de `volcado.js` y la
-  tupla de R33). Los 2 que pasan son guardas ya ciertas (R64: `api.js` sin función nueva; R67). El test **no cambia** en
-  T2 (`git diff 073cda9..1f47041` no lo toca). RED real y por la razón correcta.
-- **Muestra de mutantes a mano** (copia en scratchpad, no sustituye a T6): 9 de 9 muertos: vista ignorada, fila ignorada
-  en el segundo clic, `ya_en_sigrid` solo por severidad, «nunca manda», Sigrid sin leer que bloquea, borde `fechaHasta`
-  `<`, teléfono comparado con espacios, sin tope de 3 `coincide`, campo en blanco pintado.
+**Veredicto: APROBADO.** Ningún hallazgo bloqueante. C-B1-1 y C-B1-2, resueltas. Seis observaciones (C-B2-1 a C-B2-6);
+C-B2-1 y C-B2-3 son encargos para B3.
 
-### Comprobaciones que pidió el líder
+**Nivel de rigor:** `critico`, como en el B1. La mutación del bloque queda **pendiente de T6**; abajo va solo una muestra.
 
-| Comprobación | Resultado |
+### Qué se ejecutó (sobre `f10cd02`, árbol limpio)
+
+- `node --test "tests_js/*.test.js"` desde `services/postventa-front`: **1263 tests, 1263 pass, 0 fail** (16,5 s;
+  Node v24.14.1). Coincide con el informe.
+- `python -m pytest tests -q` desde `services/postventa-front` (incluye `test_f064_front`, `test_f040_front`,
+  `test_f038_front`, `test_f035_paginas` y `test_f035_portal`): **948 passed, 7 skipped**. Desde la raíz,
+  `tests/test_f035_placeholders_vivos.py`: **19 passed**. Coincide con el informe.
+- `bash harness/init.sh` y la suite completa de Python: **no ejecutados**, por instrucción del líder (los pasa él).
+- **RED reproducido** en una copia de `5524ae4` en mi scratchpad. `node --test`: **49 fail / 1214 pass**, que son los 48
+  del informe (46 × `SigridBandeja.conPanel is not a function` y 2 aserciones del HTML) más `CAMPOS_DE_LA_FICHA es la
+  lista cerrada… del backend`. Ese último es de B1, pasa en el árbol y en mi copia falla solo porque no extraje el
+  backend. `pytest tests/test_f064_front.py`: **15 failed, 10 passed**, igual que el informe. T4 no toca ningún test
+  nuevo (`git diff 5524ae4..4a77668`). La fase RED es real y falla por la razón correcta.
+- **Muestra de mutantes a mano** (copia en el scratchpad; no sustituye a T6): **8 de 10 muertos**. Muertos: el volcado
+  que no marca R59 (2 fallos), la acción rechazada que marca (1), la misma obra que relee (4), abrir otra fila sin
+  anular (1), la respuesta tardía que pisa (1), «Volver a mirar» que duplica en vuelo (1), `aprobar` sin enganche (11)
+  y la carga con `await` (cancelado por tiempo en el JS; además lo caza `test_f064_r50…`). Los 2 vivos son C-B2-6.
+
+### Lo que pidió mirar el líder
+
+| Punto | Resultado |
 |---|---|
-| `js/volcado.js` solo exporta, sin cambiar conducta | [x] Dos claves más en el objeto exportado y `TEXTO_CRITERIO` con `Object.freeze` (solo se lee, línea 248). `volcado.test.js` sin tocar y en verde |
-| R-2 (a): nada nuevo en `js/api.js` ni en `api.test.js` | [x] Ninguno de los dos en el diff; un test (R64) fija que no aparece `sigridDeLaBandeja` y que una sola función nombra `/revision/sigrid` |
-| Tests sin datos personales reales | [x] Obra `9901`, códigos `RS99.…`, teléfonos `000 000 00N`, correos `@ejemplo.invalid`, personas «… EJEMPLO …», UUID de ceros. Barrido sin `RS2x`, sin obras reales, sin teléfonos de 9 cifras que no sean ceros. El test R67 cubre correos y códigos `RS` |
-| Nada de la `ficha` a consola, almacenamiento o URL | [x] `js/sigrid_bandeja.js` sin `console`, `localStorage`, `sessionStorage`, `indexedDB`, `location`, `history`, `fetch` ni `innerHTML`. `presentarSigrid` guarda de cada `ficha` solo los 19 campos de R33 (R61) |
-| Front en LF | [x] `git ls-files --eol`: `i/lf w/lf` en los tres ficheros del front |
+| Enmienda de `tests/test_f038_front.py` | [x] **Legítima.** Sin ella, dos aserciones de F-038 dan rojo por construcción: la lista **exacta** de scripts y la lista blanca de `x-model` (todo campo fuera de la puerta de editar o descartar salta). Son dos enmiendas fechadas (2026-11-26, F-064 T4), con el estilo de la de F-040 T2: el script, al final; y las **12 claves** de `filtrosVacios()`, nombradas una a una bajo `sigrid.filtros.` (no `sigrid.*`). Cualquier campo nuevo sigue saltando, y su control (`campos_fuera_de_su_puerta(copia) != []`) sigue en verde. No se relaja ninguna aserción. Ver C-B2-4 |
+| `test_f040_front.py` | [x] Solo **amplía**: `js/sigrid_bandeja.js` entra en la lista de scripts, en la guarda de consola y almacenamiento (R55) y en la de rutas (R60). No quita nada |
+| `conPanel` envuelve 4 métodos | [x] Cumple design §1. `revision.js` solo gana los dos enganches (`typeof … === "function"`): el de `cargar()`, sin `await` y antes de `api.revision`; el de `aprobar()`, antes de `actuar`. Gana también la composición en `appRevision()`. `volcado.js` y `cuerpoDeAccion` no se tocan; el `actuar` original se llama con los mismos tres argumentos. Los envoltorios viven en el módulo y no cambian lo que hacen los originales. **R58**: `abrirDetalle` anula con otra fila (y al reabrir, porque cerrar deja `abierta` en `null`), `cerrarDetalle` y `sigridAlCargar` anulan siempre (C-B1-1), `sigridVer` anula con otra vista. **R59/R-1 (a)**: `ensayar()` (solo con `hayIdempotente`) y `volcar()` llaman a `volcadoReleer` por `this.`, así que pasan por el envoltorio. `registrar()` **no** lo llama ni toca `sigrid`: un test compara el JSON entero antes y después. `actuar` solo marca si la fila se sustituyó sin recargar: una acción rechazada o un 409 que recarga no marcan. Ver C-B2-3 |
+| `typeof sigrid === 'object'` | [x] **Correcto: no esconde un fallo grave.** Si `conPanel` lanza, cae el `x-data` entero, y eso se ve. Si el módulo falta, la página es la de F-040, como fija design §1 («sin el módulo nada cambia»; sus tests no cambian). Además cubre un caso real, una caché vieja de `revision.js`: sin la guarda, Alpine daría `ReferenceError` en cada expresión. Tres tests (F-038, F-040 y F-064) fijan que el script está en la página. Riesgo residual: C-B2-2 |
+| `?v=` | [x] **Cumple la convención.** En el front solo lo llevan las hojas CSS (`css/styles.css?v=…`, guarda R59 e de `test_f035_paginas.py`). Ningún `<script>` de ninguna página lo lleva; tampoco `js/volcado.js` cuando lo añadió F-040. El bloque no cambia ninguna CSS. Ver C-B2-2 |
 
-### Las interpretaciones del implementer
+### Las otras comprobaciones
 
-1. **`necesitaSegundoClic` con un 4.º parámetro `donde = {fila, vista}`** → **desviación aceptable, no vuelve al
-   humano.** La firma de `design.md` §3 (tres parámetros) no puede saber «otra fila u otra vista», que piden R58 y
-   §2 («guarda el `incidencia_id`, la fila abierta y la vista del primer clic; si al segundo no coinciden, se anula»).
-   La conducta es exactamente la de §2; ante `donde` ausente falla hacia el lado seguro (no manda). Ver C-B1-1.
-2. **`ya_en_sigrid` y `varias_en_sigrid` siempre conflicto** → **cumple la spec.** R58 [C-1126] los enumera como de
-   severidad conflicto y F-065 R11 y R13 bis los emiten **siempre** así: con datos de contrato no cambia nada; fuera de
-   contrato solo añade un clic de confirmación, nunca quita uno. Ver C-B1-2.
-3. **La línea del `coincide` aviso, literal del ejemplo de R56 y sin criterio** → **cumple la spec.** El ejemplo
-   aprobado es exactamente ese («Ya hubo una igual, cerrada: … (Cerrada, mayo de 2026)»); «cerrada» con un `TER` es el
-   vocabulario del contrato (`criterio.cerradas = ["TER","CER"]`, F-065 R20). Ver C-B1-3.
-4. **Textos de los otros tipos, redactados por él** → **cumple la spec.** R56 [C-1126] pide «un texto por cada uno de
-   los siete tipos» sin literal; los cinco propuestos son fieles a F-065 R10–R13 bis (`guardado_cod` solo en
-   `volcada_no_encontrada` y `codigo_distinto`; `anulada_en_sigrid` dice lo mismo que el porqué de F-040). Ver C-B1-4.
+- [x] **Ficha y datos personales.** `js/sigrid_bandeja.js` no usa `console`, almacenamiento, `location`, `history`,
+  `URLSearchParams` ni `innerHTML` (guardas de `test_f064_front` y `test_f040_front`). `bandeja.html` no trae ningún
+  `x-html` (R66, con control) y pinta cada campo de la ficha con `x-text="campo.valor"`. Del error solo guarda
+  `{codigo, http, tipo}`. Los filtros de texto llevan `autocomplete="off"`. `sigrid` y `volcado` no se mezclan (R61): un
+  test mira el JSON de los dos tras «Registrar».
+- [x] **Datos ficticios.** En las líneas añadidas solo hay correos `@ejemplo.invalid`, códigos `RS99.…`, obras
+  `9901`/`9902`, un `oid` inventado y personas «… EJEMPLO …». Ningún teléfono ni obra real.
+- [x] **La lectura de Sigrid no frena nada.** Con Sigrid aplazada, la bandeja y el panel de volcado ya están cuando
+  vuelve `iniciar()`. Con cada error de F-065 R23 (y con 502 y sin respuesta), la lista sigue y «Aprobar» manda al
+  primer clic el `cuerpoDeAccion` de siempre. Un contador tira la respuesta tardía de otra obra. `sigridAlCargar` nunca
+  lanza: `leerSigrid` captura, y `horaDeLectura` y `copiarFicha` aguantan valores vacíos.
+- [x] **El control de volcado de F-040, intacto.** B2 no cambia `js/volcado.js` ni `volcado.test.js`. La guarda del
+  ensayo y la casilla «Incluirla…» siguen igual; el segundo clic de R58 vive solo en `aprobar()`.
+- [x] **Front en LF**: `git ls-files --eol` da `i/lf w/lf` en los siete ficheros del bloque.
 
 ### Checkpoints (lo que aplica a un bloque intermedio)
 
-- **C1** — N/A en este bloque por instrucción del líder: `init.sh` lo ejecuta él (P-4 de `tasks.md`). Para el cierre
-  sigue pendiente, y el informe anota además el `[KO] servicio api` por el CRLF de `infra/29_…ps1` en el checkout del
-  worktree, ajeno al diff (no toca ningún `.ps1`).
-- **C2** — [x] T1 y T2 `[x]` con fecha en `tasks.md`; un commit por tarea con `F-064 Tn: …`; rama correcta.
-- **C3** — [x] Primera línea con la ruta en los dos ficheros nuevos; español; sin depuración, TODO ni secretos; sin
-  dependencias nuevas (solo `node:test`, `node:assert`, `fs`, `path`, ya usados). Front: módulo puro, como `volcado.js`.
-  Los puntos de partes, Sigrid y PDFs: N/A (no hay escritura, ni cierre, ni PDFs en el diff).
+- **C1** — N/A en el bloque, por instrucción del líder (P-4). Según el informe, el implementer lo ejecutó y solo salió
+  el rojo ajeno de `test_f059_r9_timeout…`, que no evalúo.
+- **C2** — [x] T3 y T4 `[x]` con fecha; un commit por tarea con `F-064 Tn: …`; rama correcta.
+- **C3** — [x] Primera línea con la ruta en `test_f064_front.py`; en español; sin depuración ni secretos; sin
+  dependencias nuevas. Partes, cierre en Sigrid y PDFs: N/A (el panel solo lee, nada escribe).
 - **C3 bis / C3 ter** — N/A: no entra ningún documento de fuera ni se registra ninguna conversación.
-- **C3 quater** — N/A en B1: el documento del ecosistema es T5 (R68).
-- **C4** — [x] Cada pieza de R53–R61 y R64 del bloque tiene su `f064 RN: …` (tabla abajo) y pasa; ningún test abre red.
-  Dobles: el `api` doble declara `revisionSigrid` (existe en `js/api.js`, misma aridad) y `sigridDeLaBandeja`, que
-  **no existe**, pero es una trampa que rechaza y que el test exige que no se llame: no puede dar verde falso.
-- **C4 bis** — RED [x] (reproducido); cobertura N/A con motivo (sin `.py`); mutación **pendiente de T6** (a mano por
-  familias, motivo escrito en `tasks.md`); «Evidencias» [x] con los cuatro números y «Capa e2e» (no aplica en B1).
-- **C4 ter** — N/A en el bloque: no toca rutas sensibles (ningún `.py`, `.ps1`, prompt ni migración).
-- **C5** — N/A: no es cierre de sesión ni de feature.
+- **C3 quater** — N/A en B2: el documento del ecosistema es T5 (R68).
+- **C4** — [x] Cada requisito del bloque tiene su test (tabla). Ningún test abre red, y el `api` doble solo declara
+  funciones que existen en `js/api.js`.
+- **C4 bis** — RED [x] (reproducido); cobertura N/A con motivo (sin `.py`); mutación pendiente de T6; «Evidencias» [x].
+- **C4 ter** — N/A: ninguna ruta sensible (ni `.py`, ni `.ps1`, ni prompts, ni migraciones). **C5** — N/A: no es cierre.
 
-### Cobertura (requisito → test, solo lo del bloque)
+### Cobertura (requisito → test, lo del bloque)
 
-| Req. | Tests `f064 RN: …` |
+| Req. | Tests |
 |---|---|
-| R51 | «Leyendo», un texto por cada error de R23, 503 con cualquier código, genérico, no repite el mensaje, sin leer / leído |
-| R53 | conteos de la respuesta; sin `resumen`, contados |
-| R54 | orden, estado legible (cinco y desconocido, sin prototipo), unidad por nombre o código, tipo, emparejadas, paginación 100 en 100 y bordes, no muta, `nombreDeUnidad` exportada |
-| R55 | sin filtros; cada filtro solo; combinados; bordes de fecha; plegado; teléfono por cifras en los cinco campos; sin cifras no filtra; no muta |
-| R56 | los siete tipos, criterio, parecido, severidad, `guardado_cod`, desconocido, sin inventar estado; 3 primeros sin reordenar y «y N más»; `TEXTO_CRITERIO` exportado |
-| R57 | por severidad, `referencia_desconocida` fuera, «Ir a la incidencia» solo cargada, `varias_en_sigrid` con todas |
-| R58 | sin hallazgos, solo avisos, los tres tipos de conflicto, misma / otra incidencia, fila o vista, sin leer |
-| R60 | `CAMPOS_DE_LA_FICHA` igual a la tupla del backend; con valor, en orden, blanco fuera, nada fuera de R33 |
-| R64 | una sola llamada a `revisionSigrid`, sin reintento; `api.js` sin función nueva |
-| R67 | correos `@ejemplo.invalid` y códigos `RS99.` en los tests de F-064 |
-
-R50, R52, R59, R61 (en el componente), R62, R63 (HTML), R65 y R66 son del Bloque B2 (T3, T4).
+| R50 | `f064 R50`: Sigrid sale antes de que resuelva la bandeja, y su espera no retrasa nada; `test_f064_r50_los_dos_enganches…` |
+| R51 | `f064 R51, R58` × 7 casos de error; `f064 R51, R52`: el botón, deshabilitado mientras se lee |
+| R52 | «Volver a mirar» sin duplicar; cambio de obra; respuesta tardía; ni filtro, ni «Ver más», ni acción, ni su recarga, ni «Registrar» releen; controles estáticos de lecturas fuera de un clic |
+| R53–R57 | vistas y conteos; filtros en memoria; «N de M»; de 100 en 100; la unidad con el catálogo de ahora; severidad e «Ir a la incidencia»; líneas con `esConflicto`. En `test_f064_front`, el selector, las vistas y los filtros |
+| R58 | primer y segundo clic con el mismo cuerpo; otra fila, otra vista, recargar, cerrar el detalle; otra incidencia; los cinco casos de hallazgos; Sigrid leyendo; el texto del botón en el HTML |
+| R59 | acción aceptada sí, rechazada no; ensayo con y sin `idempotente`; volcado; «Volver a mirar» quita la marca; «Registrar» no la toca |
+| R60–R62, R65, R66 | la ficha, sin peticiones y con su aviso; `sigrid` y `volcado` por separado; guardas de consola, almacenamiento, URL, rutas y `x-html` |
+| R63 | cada expresión de `bandeja.html`, evaluada contra el componente en las tres vistas y sin el panel, con su control |
 
 ### Hallazgos
 
-- **C-B1-1 · baja · encargo para B2.** La comparación de `donde` anula el pendiente en «otra fila» y «otra vista» y en
-  «cerrar el detalle» (la fila pasa a `null`), pero **no** en «recargar»: tras `cargar()` con la misma obra, la fila y
-  la vista pueden seguir iguales. `conPanel` tiene que borrar `aprobarPendiente` en cada carga (T3 ya lo pide: «recargar
-  o cerrar el detalle lo anulan»). Además, la firma de `design.md` §3 se queda en tres parámetros: que el líder decida si
-  se anota en B3 junto a la documentación; no es motivo de rechazo.
-- **C-B1-2 · baja.** Dos reglas conviven: `esConflicto` (para el segundo clic, los conteos de respaldo y el filtro de
-  «Conflictos») y la severidad cruda que devuelven `lineaDeHallazgo` y `paresDeConflicto` (para el estilo). Con datos de
-  contrato coinciden; fuera de contrato, un `ya_en_sigrid` con «aviso» saldría en «Conflictos» con estilo de aviso.
-  Sugerencia para B2: que el estilo del HTML salga de `esConflicto`, o que la línea traiga `conflicto: esConflicto(h)`.
-- **C-B1-3 · informativa.** La línea del `coincide` aviso no dice el criterio (ejemplo literal de R56). Si el humano lo
-  quiere también ahí, es una línea; que el líder lo enseñe en el resumen final, sin pararse por ello.
-- **C-B1-4 · informativa.** Los cinco textos nuevos (`varias_en_sigrid`, `volcada_no_encontrada`, `codigo_distinto`,
-  `anulada_en_sigrid`, `referencia_desconocida`) van al resumen al humano para que los vea. Detalle menor: con un
-  `guardado_cod` nulo (fuera de contrato, F-065 R12) saldría «Se volcó como , pero…».
-- **C-B1-5 · baja.** Un **502** (el arranque en frío de `sigrid-api` que cita `design.md` §4) da el texto genérico, sin
-  la pista «Volver a mirar Sigrid es inocuo» del caso sin respuesta. Cumple R51 («un código desconocido, el genérico»),
-  y el texto genérico es cierto. Tratar el 502 como «sin respuesta» sería un ajuste de texto que el líder puede proponer.
-- **C-B1-6 · informativa.** El implementer ejecutó `init.sh` contra P-4 porque se lo pidió el encargo, y lo dijo. El
-  comando de carpeta `node --test …/tests_js` no funciona en Node 24: el de `tasks.md`, con comodín, es el bueno.
+- **C-B2-1 · media, no bloqueante · encargo para B3.** Mientras se lee Sigrid, «Aprobar» manda al primer clic, como
+  pide R58 para «sin leer», pero la tarjeta solo dice «Leyendo Sigrid…». R58 pide que **diga que no se han podido mirar
+  los conflictos**. En frío la lectura pasa de 35 s (design §4), y quien apruebe en ese rato no ve que se salta la
+  comprobación. Propuesta: con `leyendo`, `sigridNotaDeTarjeta()` (`js/sigrid_bandeja.js`) da un texto como «Leyendo
+  Sigrid…: todavía no se han mirado los conflictos; «Aprobar» funciona como siempre», con su test. Mejor antes de T6,
+  para que entre en su familia.
+- **C-B2-2 · baja.** Los `<script>` no llevan `?v=` (la convención solo lo pone en las CSS). Tras publicar, un
+  navegador con el `revision.js` viejo en caché enseña la página de F-040 **sin avisar**: sin panel y sin segundo clic.
+  T-B5 debe hacerse tras una recarga forzada. Fuera de F-064, que el líder pregunte al humano si los JS del front
+  deben llevar `?v=`.
+- **C-B2-3 · baja · para B3 (T5).** Design §1 solo cuenta los dos enganches, no los cuatro envoltorios de `conPanel`
+  (`abrirDetalle`, `cerrarDetalle`, `actuar` y `volcadoReleer`). Cumplen lo que pide, pero acoplan por nombre con F-038
+  y F-040, así que `docs/ARCHITECTURE.md` debe contarlos. Un cambio de nombre lo cazan los tests de R58 y R59.
+- **C-B2-4 · informativa.** `tests/test_f038_front.py` no está ni en la tabla de ficheros de design §3 ni en T4. La
+  enmienda es forzada y legítima (ver arriba); que el líder lo diga en el resumen final.
+- **C-B2-5 · informativa.** «Conflictos» pinta la incidencia con `unidad_codigo` y `estado` en crudo (cumple R57: «los
+  campos de `incidencias`»). La ficha se abre por `cod`, así que una reclamación de varios pares se despliega en todos.
+  El informe del implementer va por 219 de 220 líneas: en B3 tendrá que resumir B1 y B2.
+- **C-B2-6 · informativa, para T6.** Hay dos mutantes vivos en la muestra: quitar la anulación de `cerrarDetalle()` y
+  quitar la de `sigridAlCargar()`, sueltos y juntos. Son defensas **redundantes**: `cargar()` llama a `cerrarDetalle()`,
+  cerrar deja `abierta = null`, y reabrir, en el envoltorio de `abrirDetalle`, ya anula. Quitar `cerrarDetalle` junto
+  con `abrirDetalle` mata 2 tests. En T6 saldrán vivos. Hay que declararlos equivalentes con esta demostración
+  ejecutable (RM5), con aceptación del humano, **sin borrar la defensa para matarlos** (RM6).
 
 ### Para el siguiente bloque
 
-B2 debe cubrir, además de lo de T3: C-B1-1 (anular el pendiente al recargar) y C-B1-2 (de dónde sale el estilo).
+B3 debe cubrir, además de T5–T7: C-B2-1 (el texto de la tarjeta mientras se lee), C-B2-3 (los envoltorios en
+`docs/ARCHITECTURE.md`) y C-B2-6 (los dos equivalentes en T6). Para el resumen final al humano quedan C-B1-3, C-B1-4,
+C-B1-5 y C-B2-4.

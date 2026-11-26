@@ -17,8 +17,8 @@
 >
 > **Conciliación con `dev` `7c9b89c` (2026-11-26, spec-author).** Desde la aprobación se cerraron F-065, F-038, F-040
 > (panel de volcado con «Registrar», que lee la misma ruta) y F-072 (tipo de reclamación). Los ajustes de hecho van
-> marcados **[C-1126]** y no cambian ninguna decisión; lo que la cambiaría queda **pendiente de R-1 / R-2**
-> (`design.md` §7), sin decidir. Detalle: `progress/spec_F-064.md`, «Revisión contra dev (2026-11-26)».
+> marcados **[C-1126]** y no cambian ninguna decisión; **R-1 y R-2**, decididas por el humano el 2026-11-26 con la
+> opción (a) (`design.md` §7), ajustan R50, R59 y R64. Detalle: `progress/spec_F-064.md`, «Revisión contra dev».
 
 ## 0 · De dónde sale
 
@@ -31,9 +31,9 @@ reclamaciones de la obra, con sus datos (también los personales de su R33), y l
 ## 1 · La carga
 
 **R50.** CUANDO se carga la bandeja de una obra, la página debe pedir `GET /api/revision/sigrid` **a la vez** que la
-primera página de `GET /api/revision`, sin esperar una a la otra. La lectura de Sigrid se reintenta ante lo
-transitorio (**pendiente de R-2**) y **no** bloquea ni retrasa la lista de la bandeja. [C-1126] La lectura de
-«Registrar» (F-040 R60, C-4 de F-040) sigue siendo suya y aparte: esta no la sustituye ni la reutiliza.
+primera página de `GET /api/revision`, sin esperar una a la otra. La lectura de Sigrid **no se reintenta sola**
+(R-2 (a), humano, 2026-11-26: el reintento es «Volver a mirar Sigrid») y **no** bloquea ni retrasa la lista.
+[C-1126] La lectura de «Registrar» (F-040 R60, C-4 de F-040) sigue siendo suya y aparte: esta no la sustituye.
 
 **R51.** SI la lectura de Sigrid falla, ENTONCES la bandeja debe seguir **entera y operativa** —listar, filtrar,
 editar, descartar, aprobar, y el panel de volcado— y el panel de Sigrid debe decir, con texto propio por caso, que no
@@ -99,7 +99,8 @@ F-040 R62: son otro momento y siguen igual.
 
 **R59.** CUANDO una acción se acepta, el panel de Sigrid debe marcar «Los conflictos pueden haber cambiado» y **no**
 volver a leer Sigrid sin un clic (Q-8, aprobada el 2026-10-21). [C-1126] Qué hace tras un volcado de F-040 (que sí
-escribe en Sigrid) o tras «Registrar»: **pendiente de R-1**.
+escribe en Sigrid) o tras un ensayo con algún `idempotente` (los que releen la bandeja, F-040 R53.5), la misma marca
+y sin releer; «Registrar» no la toca (R-1 (a), humano, 2026-11-26).
 
 ## 4 · La ficha de una reclamación (Q-6 y N-3 de F-065, aprobadas el 2026-10-21)
 
@@ -126,9 +127,8 @@ confirmación debe vivir en un módulo **puro** (`js/sigrid_bandeja.js`) probado
 respuesta cruda. [C-1126] Como `js/volcado.js`, el mismo módulo trae además el panel que se mezcla en el único
 `appRevision()` (`conPanel`, F-035 R70); `js/revision.js` solo gana dos enganches (`design.md` §1).
 
-**R64.** `js/api.js` debe ganar **una** función de lectura, `sigridDeLaBandeja(obra)`, con reintentos de lectura y el
-mensaje del servicio; ninguna otra ruta nueva. **Pendiente de R-2** [C-1126]: F-040 ya creó `revisionSigrid(obra)`
-sobre la misma ruta, **sin** reintentos.
+**R64.** *(R-2 (a), humano, 2026-11-26.)* La página debe leer con `revisionSigrid(obra)` de `js/api.js` (F-040,
+**sin** reintentos, con el mensaje del servicio); `js/api.js` no gana ninguna función ni ruta nueva.
 
 **R65.** `bandeja.html` no debe nombrar ninguna ruta de escritura nueva, ni llamar a la pasarela, ni a `POST
 /api/revision/normalizar`; las acciones siguen saliendo solo de un `@click`. [C-1126] Ya lo fijan, para

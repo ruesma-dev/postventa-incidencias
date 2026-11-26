@@ -77,11 +77,10 @@ Sigrid: sus tests (`["identidad", "revision", "volcadoPanel"]` al cargar) no cam
 | **crear** `services/postventa-front/js/sigrid_bandeja.js` | Puro (R63): `presentarSigrid(respuesta, catalogo)`, `filtrarReclamaciones(lista, filtros)`, `filtrosVacios()`, `soloCifras(texto)`, `lineaDeHallazgo(hallazgo, reclamacionesPorCod)`, `etiquetaEstadoSigrid`, `textoDelPanel(estado, error)`, `necesitaSegundoClic(incidenciaId, hallazgosDeLaFila, pendiente)`, `paginaDeSigrid(lista, n)`, `paresDeConflicto(presentado, cargadas, severidad)`, `camposDeFicha(ficha)`. **[C-1126]** Y `conPanel(app, {api})` (§1), exportado como `window.SigridBandeja` y por `module.exports` |
 | **crear** `services/postventa-front/tests_js/sigrid_bandeja.test.js` | R50–R61, R63, R67, con el componente de verdad compuesto con los dos paneles y un `api` doble |
 | **crear** `services/postventa-front/tests/test_f064_front.py` | Guardas estáticas: el `<script>` del módulo (tras `js/volcado.js`), las vistas, ningún `x-html` (R66), R67; **[C-1126]** las de R62 y R65 reutilizan los ayudantes de `test_f038_front.py`/`test_f040_front.py` sobre `js/sigrid_bandeja.js` |
-| modificar `js/api.js` | **Pendiente de R-2**: (a) nada; (b) `sigridDeLaBandeja(obra)` (R64) |
 | modificar `js/revision.js` | **[C-1126]** Solo los dos enganches de §1 y, en `appRevision()`, componer `SigridBandeja.conPanel` sobre el de volcado |
 | modificar `js/volcado.js` | **[C-1126]** Solo **exportar** `nombreDeUnidad` y los textos de criterio (`TEXTO_CRITERIO`), hoy internos, para que R54 y R56 no los copien; ningún cambio de conducta |
 | modificar `bandeja.html` | El panel, el selector, las vistas, los filtros, la ficha y las líneas por tarjeta, todo con `x-text`; el `<script src="js/sigrid_bandeja.js">` tras el de `js/volcado.js` |
-| modificar `tests_js/revision.test.js`, `tests_js/api.test.js` | R50–R52, R58, R59, R61; R64 según R-2 (con (b), la lista de «VEINTICUATRO» endpoints pasa a 25, con su enmienda) |
+| modificar `tests_js/revision.test.js` | R50–R52, R58, R59, R61 |
 | modificar `tests/test_f040_front.py` | **[C-1126]** Solo para que sus guardas de rutas, consola y `@click` (R55, R56, R60) cubran también `js/sigrid_bandeja.js`; ninguna aserción de F-040 se relaja |
 | modificar `README.md` del front, `docs/ARCHITECTURE.md` (sección de F-038 y la de F-065, que hoy dice «la página es F-064»), `docs/INTEGRACION.md` y su copia `azure-apps/postventa_incidencias.md` | R68 |
 
@@ -94,7 +93,8 @@ F-065 R20. «Volcadas desde el portal» → `incidencia_id` no nulo; «con confl
 `sigrid_cod` o `sigrid_cods` la nombra.
 
 **No se toca**: `importar.html`, `oficios.html`, `index.html`, `partes.html`, `js/portal.js` (`Portal.SECCIONES` y
-`PAGINAS` no cambian), el backend, `cuerpoDeAccion`, la conducta de `js/volcado.js` (F-040) y sus tests salvo §3.
+`PAGINAS` no cambian), el backend, `cuerpoDeAccion`, la conducta de `js/volcado.js` (F-040) y sus tests salvo §3,
+`js/api.js` y `tests_js/api.test.js` (R-2 (a): se reutiliza `revisionSigrid`; los 24 endpoints no cambian).
 
 ## 4 · Riesgos
 
@@ -108,10 +108,10 @@ F-065 R20. «Volcadas desde el portal» → `incidencia_id` no nulo; «con confl
   medir antes de empezar (T-A0 de F-065 está hecho).
 - **[C-1126] Dos lecturas de la misma ruta.** Cargar la obra lee Sigrid (R50) y «Registrar» vuelve a leerla (F-040
   R60): es lo aprobado (la sincronización antes de registrar es fresca, C-4 de F-040), cuesta una lectura más por
-  registro y puede enseñar dos fotos de Sigrid de momentos distintos (R-1).
+  registro y puede enseñar dos fotos de Sigrid de momentos distintos: tras un volcado, el panel lo avisa (R-1 (a)).
 - **[C-1126] Arranque en frío de `sigrid-api`** (> 35 s; F-074 pendiente) y **listado lento** (F-073 pendiente): la
   lectura de Sigrid va en paralelo y no retrasa la lista, pero en frío puede dar 502 o tiempo agotado; el panel lo
-  dice y «Volver a mirar Sigrid» es inocuo. Si reintenta solo o no, R-2.
+  dice y «Volver a mirar Sigrid» es inocuo; no se reintenta solo (R-2 (a)).
 - **Mutantes del segundo clic**: es la pieza que protege la aprobación; tiene su familia propia en la campaña (T6).
 
 ## 5 · Lo que no hace
@@ -138,9 +138,9 @@ humano el 2026-10-21**. Las que afectan a esta página: Q-2 (filtros en pantalla
 vez, filtros en memoria) y N-3 (los datos personales en la lista: filtros por persona, teléfono y correo, R55; ficha
 sin petición, R60).
 
-Abiertas tras la conciliación del 2026-11-26 (el porqué de cada recomendación, en `progress/spec_F-064.md`):
+Las de la conciliación del 2026-11-26 (el porqué, en `progress/spec_F-064.md`), decididas por el humano ese día:
 
 | Decisión | Opciones | Recomendado | Decidido |
 |---|---|---|---|
-| R-1 · El panel de Sigrid tras un volcado de F-040 (escribe en Sigrid) o tras «Registrar» (otra lectura más fresca) | (a) marca «Los conflictos pueden haber cambiado» tras un volcado o un ensayo con `idempotente` (los que hacen `volcadoReleer`), como Q-8, sin releer; «Registrar» no lo toca; (b) relee solo tras un volcado; (c) toma la respuesta de «Registrar» y se refresca con ella | (a) | |
-| R-2 · La función de `js/api.js` para la lectura de carga (R50, R64) | (a) reutilizar `revisionSigrid(obra)` de F-040, **sin** reintentos: «Volver a mirar Sigrid» es el reintento; R64 queda en «ninguna función ni ruta nueva»; (b) la aprobada: `sigridDeLaBandeja(obra)` con reintentos, sobre la misma ruta (dos funciones para una ruta; 25 endpoints) | (a) | |
+| R-1 · El panel de Sigrid tras un volcado de F-040 (escribe en Sigrid) o tras «Registrar» (otra lectura más fresca) | (a) marca «Los conflictos pueden haber cambiado» tras un volcado o un ensayo con `idempotente` (los que hacen `volcadoReleer`), como Q-8, sin releer; «Registrar» no lo toca; (b) relee solo tras un volcado; (c) toma la respuesta de «Registrar» y se refresca con ella | (a) | (a) · humano, 2026-11-26 |
+| R-2 · La función de `js/api.js` para la lectura de carga (R50, R64) | (a) reutilizar `revisionSigrid(obra)` de F-040, **sin** reintentos: «Volver a mirar Sigrid» es el reintento; R64 queda en «ninguna función ni ruta nueva»; (b) la aprobada: `sigridDeLaBandeja(obra)` con reintentos, sobre la misma ruta (dos funciones para una ruta; 25 endpoints) | (a) | (a) · humano, 2026-11-26 |

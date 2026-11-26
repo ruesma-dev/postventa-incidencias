@@ -1,5 +1,5 @@
 // services/postventa-front/tests_js/sigrid_bandeja.test.js
-// F-064 R50-R67 · Las reclamaciones de Sigrid en `bandeja.html`: lo puro (Bloque B1).
+// F-064 R50-R67 · Las reclamaciones de Sigrid en `bandeja.html`: lo puro (Bloque B1) y el panel en la página (Bloque B2).
 //
 // `specs/F-064-bandeja-con-sigrid/design.md` §3, contra el contrato
 // **implementado** de F-065 (`GET /api/revision/sigrid`, R20-R23 y R33): las
@@ -990,4 +990,838 @@ test("f064 R67: los tests de F-064 solo traen correos del dominio reservado", ()
       assert.match(cod, /^RS99\./, nombre + ": " + cod + " parece un parte real (los de ejemplo son RS99…)");
     });
   });
+});
+
+// =============================================================================================
+// Bloque B2 (T3) · el panel en la página, con el componente de verdad
+// =============================================================================================
+//
+// `SigridBandeja.conPanel(Volcado.conPanel(Revision.crearAppRevision(…)))`, como
+// lo compone `appRevision()`, con un `api` doble que apunta cada llamada. Lo que
+// se fija (R50-R61): la lectura de Sigrid sale a la vez que la bandeja y nunca
+// la retrasa ni la rompe; solo «Volver a mirar Sigrid» y el cambio de obra
+// releen; el segundo clic de «Aprobar» con el mismo `cuerpoDeAccion`; la marca
+// de R59 sin releer; la ficha sin peticiones; y `sigrid` aparte de `volcado`.
+
+const Revision = require("../js/revision.js");
+const Api = require("../js/api.js");
+const { recorrer, evaluarEn } = require("./recorrido_html.js");
+
+const OTRA_OBRA = "9902";
+const CORREO_REVISORA = "revisora.sigrid@ejemplo.invalid";
+const IDENTIDAD = { usuarioOid: "oid-inventado-para-el-test", correo: CORREO_REVISORA };
+const AHORA = Date.parse("2026-11-26T10:00:00Z");
+const CADUCA = "2026-11-26T10:30:00.000000+00:00";
+
+/** Los valores de una fila de la bandeja, aprobables (F-038 `_fila`). */
+function valoresDeFila(n) {
+  return {
+    unidad_codigo: "9901-01",
+    unidad_nombre: "VILLA 91",
+    ubicacion: "COCINA",
+    descripcion: "Descripción de ejemplo " + n,
+    detalle: null,
+    oficio_codigo: "OF01",
+    oficio_nombre: "FONTANERIA DE EJEMPLO",
+    oficio_ambiguo: false,
+    proveedor_codigo: "EJ11",
+    proveedor_nombre: "PROVEEDOR EJEMPLO",
+    proveedor_ambiguo: false,
+    urgencia: "normal",
+    listado: "0002",
+  };
+}
+
+/** Una incidencia de `GET /api/revision`, con la forma de `_fila`. */
+function filaDeBandeja(n, estado) {
+  return {
+    incidencia_id: ID(n),
+    origen: "excel",
+    importacion_id: ID(900),
+    fila_origen: n + 1,
+    creada_at_utc: "2026-11-20T08:00:00.000000+00:00",
+    duplicada_de: null,
+    importados: valoresDeFila(n),
+    vigentes: valoresDeFila(n),
+    cambios: [],
+    estado: estado,
+    revision_id: estado === "nueva" ? null : ID(500 + n),
+    revisado_at_utc: estado === "nueva" ? null : "2026-11-21T08:00:00.000000+00:00",
+    revisado_por: estado === "nueva" ? null : CORREO_REVISORA,
+    motivos_no_aprobable: [],
+    volcado: null,
+  };
+}
+
+/**
+ * La bandeja de la obra: ID(3) y ID(4) con un `coincide` conflicto, ID(5) sin
+ * hallazgos, ID(1) aprobada con `ya_en_sigrid` e ID(6) aprobada, la candidata
+ * del volcado.
+ */
+function bandejaDeLaObra(obra) {
+  return {
+    obra: obra || OBRA,
+    catalogo: catalogo(),
+    resumen: { total: 5, por_estado: { nueva: 2, editada: 1, aprobada: 2 }, con_motivos: 0, por_motivo: {} },
+    filtros: { estado: "activas", con_motivos: null },
+    total_filtrado: 5,
+    incidencias: [filaDeBandeja(3, "nueva"), filaDeBandeja(4, "editada"), filaDeBandeja(5, "nueva"), filaDeBandeja(1, "aprobada"), filaDeBandeja(6, "aprobada")],
+    siguiente: null,
+  };
+}
+
+/** `GET /api/revision/sigrid` de la página: la de B1, con el bloque `volcado` para «Registrar» (ID(6) va). */
+function sigridDeLaObra(obra) {
+  const r = respuesta();
+  r.obra = obra || OBRA;
+  r.volcado = {
+    candidatas: 1,
+    por_veredicto: { va: 1 },
+    por_unidad: { "9901-01": { va: 1, se_enlaza: 0, ya_existe: 0, choca: 0 } },
+    veredictos: [{ incidencia_id: ID(6), unidad_codigo: "9901-01", estado: "aprobada", veredicto: "va", sigrid_cods: [] }],
+  };
+  return r;
+}
+
+/** `GET /api/volcado`: ID(6), la única candidata. */
+function panelDeVolcado() {
+  return {
+    obra: OBRA,
+    partes_por_llamada: 2,
+    resumen: { aprobadas: 2, en_duda: 0, volcadas: 0 },
+    candidatas: [{ incidencia_id: ID(6), revision_id: ID(506), estado: "aprobada", ultimo_volcado: null }],
+  };
+}
+
+/** Un parte del ensayo de ID(6) (F-059 §1). */
+function parteDeEnsayo(estado) {
+  return {
+    incidencia_id: ID(6),
+    revision_id: ID(506),
+    referencia_externa: "PVI-" + ID(6),
+    estado: estado,
+    motivo: null,
+    sigrid_cod: estado === "idempotente" ? "RS99.11/0100" : null,
+    envio: {
+      referencia_externa: "PVI-" + ID(6),
+      unidad_postventa: "9901-01",
+      descripcion: "Descripción de ejemplo 6",
+      tipo: "0002",
+      oficio: "OF01",
+      ubicacion: "COCINA",
+      forma_comunicacion: "E",
+      intervinientes: [{ oficio: "OF01", proveedor: "EJ11", causante: false }],
+    },
+  };
+}
+
+function ensayoDe(estado) {
+  return {
+    ensayo_id: "ensayo-inventado",
+    obra: OBRA,
+    caduca_at_utc: CADUCA,
+    resumen: { previstos: estado === "previsto" ? 1 : 0, idempotentes: estado === "idempotente" ? 1 : 0, rechazados: 0, no_procesados: 0, excluidas: 0 },
+    partes: [parteDeEnsayo(estado)],
+    excluidas: [],
+    sigrid: null,
+  };
+}
+
+function volcadoHecho() {
+  return {
+    llamada_id: "llamada-inventada",
+    obra: OBRA,
+    resumen: { creados: 1, idempotentes: 0, rechazados: 0, no_procesados: 0, sin_respuesta: 0, excluidas: 0 },
+    partes: [{ incidencia_id: ID(6), referencia_externa: "PVI-" + ID(6), estado: "creado", motivo: null, sigrid_cod: "RS99.11/0101" }],
+    excluidas: [],
+    avisos: [],
+  };
+}
+
+/** Un `ErrorApi` como el de `js/api.js` ante `http` con `cuerpo`. */
+function falloApi(http, cuerpo) {
+  const error = Api.clasificar(http, cuerpo);
+  error.http = http;
+  return error;
+}
+
+/** Sin respuesta del servicio: red caída o el corte. */
+function corteApi() {
+  return new Api.ErrorApi("transitorio", null, Api.TEXTO_SIN_REINTENTO);
+}
+
+/** Una promesa que el test resuelve cuando quiere. */
+function aplazada() {
+  const d = {};
+  d.promesa = new Promise(function (resolver, rechazar) {
+    d.resolver = resolver;
+    d.rechazar = rechazar;
+  });
+  return d;
+}
+
+/** Deja correr lo pendiente (las lecturas sin `await` de la carga). */
+async function vaciar() {
+  for (let i = 0; i < 5; i += 1) {
+    await new Promise(function (r) {
+      setImmediate(r);
+    });
+  }
+}
+
+/** El `api` doble de la página: cada llamada se apunta; el guion da la respuesta (función, lista o valor). */
+function apiDeLaPagina(guion) {
+  const llamadas = [];
+  const api = {};
+  ["identidad", "revision", "historialRevision", "accionRevision", "volcadoPanel", "revisionSigrid", "volcadoEnsayo", "volcadoVolcar"].forEach(
+    function (nombre) {
+      api[nombre] = async function () {
+        const args = Array.prototype.slice.call(arguments);
+        llamadas.push({ nombre: nombre, args: JSON.parse(JSON.stringify(args)) });
+        const paso = guion[nombre];
+        const valor = Array.isArray(paso) ? paso.shift() : paso;
+        const resuelto = typeof valor === "function" ? await valor.apply(null, args) : valor;
+        if (resuelto instanceof Error) {
+          throw resuelto;
+        }
+        return resuelto;
+      };
+    },
+  );
+  return { api: api, llamadas: llamadas };
+}
+
+function relojQuieto() {
+  return {
+    ahora: function () {
+      return AHORA;
+    },
+    cadaSegundo: function () {
+      return function () {};
+    },
+  };
+}
+
+/** El componente de `appRevision()`: los dos paneles sobre la bandeja de F-038. */
+function montar(guion) {
+  const { api, llamadas } = apiDeLaPagina(
+    Object.assign(
+      {
+        identidad: IDENTIDAD,
+        revision: function (obra) {
+          return bandejaDeLaObra(obra);
+        },
+        historialRevision: { incidencia_id: null, importada_at_utc: "2026-11-20T08:00:00.000000+00:00", revisiones: [] },
+        volcadoPanel: function () {
+          return panelDeVolcado();
+        },
+        revisionSigrid: function (obra) {
+          return sigridDeLaObra(obra);
+        },
+        accionRevision: function (cuerpo) {
+          return Object.assign(filaDeBandeja(Number(cuerpo.incidencia_id.slice(-12)), "aprobada"), { revision_id: ID(700) });
+        },
+      },
+      guion || {},
+    ),
+  );
+  const app = SigridBandeja.conPanel(
+    Volcado.conPanel(Revision.crearAppRevision({ api: api, parametros: "?obra=" + OBRA }), { api: api, reloj: relojQuieto() }),
+    { api: api },
+  );
+  return { app: app, llamadas: llamadas };
+}
+
+async function cargado(guion) {
+  const montado = montar(guion);
+  await montado.app.iniciar();
+  await vaciar();
+  return montado;
+}
+
+function nombresDe(llamadas) {
+  return llamadas.map(function (l) {
+    return l.nombre;
+  });
+}
+
+function cuantas(llamadas, nombre) {
+  return nombresDe(llamadas).filter(function (n) {
+    return n === nombre;
+  }).length;
+}
+
+function sinMetodos(objeto) {
+  return JSON.parse(JSON.stringify(objeto));
+}
+
+test("f064 R63: js/sigrid_bandeja.js trae el panel, conPanel, como js/volcado.js", () => {
+  assert.equal(typeof SigridBandeja.conPanel, "function");
+});
+
+// --- R50 · la carga pide las dos rutas a la vez --------------------------------------------------
+
+test("f064 R50: la lectura de Sigrid sale antes de que resuelva la bandeja, sin esperarla", async () => {
+  const bandeja = aplazada();
+  const { app, llamadas } = montar({ revision: () => bandeja.promesa });
+
+  const iniciado = app.iniciar();
+  await vaciar();
+
+  assert.deepEqual(nombresDe(llamadas), ["identidad", "revisionSigrid", "revision"], "Sigrid sale antes de esperar a la bandeja");
+  assert.deepEqual(llamadas[1].args, [OBRA]);
+
+  bandeja.resolver(bandejaDeLaObra(OBRA));
+  await iniciado;
+  await vaciar();
+  assert.equal(app.incidencias.length, 5);
+  assert.equal(app.sigrid.estado, "leido");
+  assert.equal(cuantas(llamadas, "revisionSigrid"), 1);
+});
+
+test("f064 R50, R51: una espera de Sigrid no retrasa la bandeja ni el panel de volcado", async () => {
+  const sigrid = aplazada();
+  const { app, llamadas } = montar({ revisionSigrid: () => sigrid.promesa });
+
+  await app.iniciar();
+
+  assert.equal(app.incidencias.length, 5, "la bandeja ya está");
+  assert.ok(app.volcado.panel, "el panel de volcado ya ha leído");
+  assert.ok(nombresDe(llamadas).includes("volcadoPanel"));
+  assert.equal(app.sigrid.estado, "leyendo");
+  assert.equal(app.sigridTextoPanel(), "Leyendo Sigrid…");
+  sigrid.resolver(sigridDeLaObra(OBRA));
+  await vaciar();
+  assert.equal(app.sigrid.estado, "leido");
+});
+
+for (const [que, error] of [
+  ["400 peticion_invalida", falloApi(400, { error: "x", codigo: "peticion_invalida" })],
+  ["409 bandeja_demasiado_grande", falloApi(409, { error: "x", codigo: "bandeja_demasiado_grande" })],
+  ["409 reclamaciones_sin_verificar", falloApi(409, { error: "x", codigo: "reclamaciones_sin_verificar" })],
+  ["409 obra_ambigua", falloApi(409, { error: "x", codigo: "obra_ambigua" })],
+  ["503", falloApi(503, { error: "Sin Sigrid, inventado." })],
+  ["502 (código desconocido)", falloApi(502, { error: "x" })],
+  ["sin respuesta", corteApi()],
+]) {
+  test(`f064 R51, R58: con Sigrid en ${que}, la bandeja sigue entera y «Aprobar» es el de F-038`, async () => {
+    const { app, llamadas } = await cargado({ revisionSigrid: () => error });
+
+    assert.equal(app.sigrid.estado, "error");
+    assert.equal(app.sigridTextoPanel(), SigridBandeja.textoDelPanel("error", error));
+    assert.doesNotMatch(app.sigridTextoPanel(), /inventado/, "no repite el mensaje del servicio");
+    assert.equal(app.incidencias.length, 5, "la lista sigue");
+    assert.ok(app.volcado.panel, "el panel de volcado sigue");
+    assert.equal(cuantas(llamadas, "revisionSigrid"), 1, "sin reintento (R-2 (a))");
+    assert.notEqual(app.sigridNotaDeTarjeta(), "", "la tarjeta dice que no se han podido mirar los conflictos");
+
+    await app.abrirDetalle(ID(3));
+    const antes = app.filaDe(ID(3));
+    await app.aprobar(ID(3));
+    const acciones = llamadas.filter((l) => l.nombre === "accionRevision");
+    assert.equal(acciones.length, 1, "al primer clic, como en F-038");
+    assert.deepEqual(acciones[0].args[0], sinMetodos(Revision.cuerpoDeAccion(antes, "aprobar", {}, IDENTIDAD)));
+  });
+}
+
+// --- R52 · qué relee Sigrid ----------------------------------------------------------------------
+
+test("f064 R52: «Volver a mirar Sigrid» relee una vez; con la lectura en vuelo, no se duplica", async () => {
+  const segunda = aplazada();
+  const { app, llamadas } = await cargado({ revisionSigrid: [corteApi(), () => segunda.promesa, () => sigridDeLaObra(OBRA)] });
+  assert.equal(app.sigrid.estado, "error");
+
+  const releyendo = app.sigridReleer();
+  assert.equal(app.sigrid.estado, "leyendo");
+  await app.sigridReleer();
+  assert.equal(cuantas(llamadas, "revisionSigrid"), 2, "un segundo clic con la lectura en vuelo no pide otra");
+
+  segunda.resolver(sigridDeLaObra(OBRA));
+  await releyendo;
+  assert.equal(app.sigrid.estado, "leido");
+  assert.equal(app.sigrid.presentado.cuentas.reclamaciones, 6);
+  assert.deepEqual(llamadas.filter((l) => l.nombre === "revisionSigrid").map((l) => l.args), [[OBRA], [OBRA]]);
+});
+
+test("f064 R52, R61: el cambio de obra relee con la obra nueva y descarta lista, fichas y filtros", async () => {
+  const otra = aplazada();
+  const { app, llamadas } = await cargado({ revisionSigrid: [() => sigridDeLaObra(OBRA), () => otra.promesa] });
+  app.sigrid.filtros.persona = "EJEMPLO";
+  app.sigrid.filtros.estados = ["SAT"];
+  app.sigridVer("sigrid");
+  app.sigridAbrirFicha("RS99.10/0005");
+  app.sigrid.paginas = 2;
+
+  app.obra = OTRA_OBRA;
+  await app.cargar();
+
+  assert.deepEqual(llamadas.filter((l) => l.nombre === "revisionSigrid").map((l) => l.args), [[OBRA], [OTRA_OBRA]]);
+  assert.equal(app.sigrid.obra, OTRA_OBRA);
+  assert.equal(app.sigrid.presentado, null, "la lista de la otra obra, fuera");
+  assert.deepEqual(sinMetodos(app.sigrid.filtros), SigridBandeja.filtrosVacios(), "los filtros, fuera");
+  assert.equal(app.sigrid.fichaAbierta, null, "la ficha, fuera");
+  assert.equal(app.sigrid.paginas, 1);
+  assert.equal(app.sigrid.vista, "bandeja");
+  assert.doesNotMatch(JSON.stringify(app.sigrid), /PROPIETARIA|EJEMPLO ÁLVAREZ|ejemplo\.invalid/i, "ningún dato de la obra anterior");
+  otra.resolver(sigridDeLaObra(OTRA_OBRA));
+  await vaciar();
+  assert.equal(app.sigrid.estado, "leido");
+});
+
+test("f064 R52: la respuesta tardía de la obra anterior no pisa la de la nueva", async () => {
+  const primera = aplazada();
+  const { app } = await cargado({
+    revisionSigrid: [() => primera.promesa, () => Object.assign(sigridDeLaObra(OTRA_OBRA), { reclamaciones: [] })],
+  });
+  app.obra = OTRA_OBRA;
+  await app.cargar();
+  await vaciar();
+  assert.equal(app.sigrid.presentado.reclamaciones.length, 0);
+
+  primera.resolver(sigridDeLaObra(OBRA));
+  await vaciar();
+  assert.equal(app.sigrid.obra, OTRA_OBRA);
+  assert.equal(app.sigrid.presentado.reclamaciones.length, 0, "la de la obra anterior se ignora");
+});
+
+test("f064 R52: ni un filtro, ni «Ver más», ni los filtros de Sigrid, ni una acción, ni su recarga por error releen Sigrid", async () => {
+  const { app, llamadas } = await cargado({
+    revision: [bandejaDeLaObra(OBRA), bandejaDeLaObra(OBRA), Object.assign(bandejaDeLaObra(OBRA), { siguiente: null }), bandejaDeLaObra(OBRA), bandejaDeLaObra(OBRA)],
+    accionRevision: [
+      falloApi(409, { error: "x", codigo: "revision_desactualizada" }),
+      (cuerpo) => Object.assign(filaDeBandeja(5, "aprobada"), { incidencia_id: cuerpo.incidencia_id }),
+    ],
+  });
+  assert.equal(cuantas(llamadas, "revisionSigrid"), 1);
+
+  app.filtros.estado = "todas";
+  await app.cambiarFiltro();
+  app.siguiente = "cursor-inventado";
+  await app.cargarMas();
+  app.sigrid.filtros.texto = "humedad";
+  app.sigridAlFiltrar();
+  app.sigridVerMas();
+  app.sigridVer("conflictos");
+  app.sigridSeveridad("todos");
+  app.sigridVer("bandeja");
+  await app.abrirDetalle(ID(5));
+  await app.aprobar(ID(5));
+  assert.match(app.mensajeAccion, /./, "la acción falló y la bandeja se recargó");
+  await app.abrirDetalle(ID(5));
+  await app.aprobar(ID(5));
+  await vaciar();
+
+  assert.ok(cuantas(llamadas, "revision") >= 4, "la bandeja sí se ha releído");
+  assert.equal(cuantas(llamadas, "accionRevision"), 2);
+  assert.equal(cuantas(llamadas, "revisionSigrid"), 1, "Sigrid no");
+});
+
+test("f064 R52, R59: «Registrar» no relee el panel de Sigrid ni lo toca", async () => {
+  const { app, llamadas } = await cargado();
+  const antes = JSON.stringify(app.sigrid);
+
+  await app.registrar();
+  await vaciar();
+
+  assert.equal(app.volcado.fase, "sincronizado");
+  assert.equal(cuantas(llamadas, "revisionSigrid"), 2, "una de la carga y la suya de F-040");
+  assert.equal(JSON.stringify(app.sigrid), antes, "el panel de Sigrid, igual (R-1 (a))");
+  assert.equal(app.sigrid.puedenHaberCambiado, false);
+});
+
+// --- R58 · el segundo clic de «Aprobar» ----------------------------------------------------------
+
+test("f064 R58: con un conflicto, el primer clic no manda nada y el segundo manda el mismo cuerpoDeAccion", async () => {
+  const { app, llamadas } = await cargado();
+  await app.abrirDetalle(ID(3));
+  const antes = app.filaDe(ID(3));
+  assert.equal(app.sigridTextoAprobar(ID(3)), "Aprobar");
+
+  await app.aprobar(ID(3));
+  assert.equal(cuantas(llamadas, "accionRevision"), 0, "el primer clic no manda nada");
+  assert.equal(app.sigridTextoAprobar(ID(3)), "Aprobar a pesar del conflicto");
+  assert.deepEqual(
+    app.sigridConflictosPendientes(ID(3)).map((l) => l.texto),
+    ["Choca con RS99.10/0005 (Sin atender): misma unidad, oficio y ubicación"],
+    "enseña los conflictos",
+  );
+  assert.equal(app.sigridTextoAprobar(ID(4)), "Aprobar", "las demás, sin tocar");
+
+  await app.aprobar(ID(3));
+  const acciones = llamadas.filter((l) => l.nombre === "accionRevision");
+  assert.equal(acciones.length, 1, "el segundo clic manda");
+  assert.deepEqual(acciones[0].args[0], sinMetodos(Revision.cuerpoDeAccion(antes, "aprobar", {}, IDENTIDAD)), "el cuerpo de siempre, sin campos nuevos");
+  assert.equal(app.sigrid.aprobarPendiente, null);
+  assert.equal(app.sigridTextoAprobar(ID(3)), "Aprobar");
+});
+
+for (const [que, hacer] of [
+  ["otra fila", async (app) => { await app.abrirDetalle(ID(4)); await app.abrirDetalle(ID(3)); }],
+  ["otra vista", async (app) => { app.sigridVer("sigrid"); app.sigridVer("bandeja"); }],
+  ["la vista cambiada a mano", async (app) => { app.sigrid.vista = "conflictos"; }],
+  ["recargar", async (app) => { await app.cargar(); await app.abrirDetalle(ID(3)); }],
+  ["cerrar el detalle", async (app) => { app.cerrarDetalle(); await app.abrirDetalle(ID(3)); }],
+]) {
+  test(`f064 R58: ${que} entre los dos clics anula el primero`, async () => {
+    const { app, llamadas } = await cargado();
+    await app.abrirDetalle(ID(3));
+    await app.aprobar(ID(3));
+
+    await hacer(app);
+    await app.aprobar(ID(3));
+
+    assert.equal(cuantas(llamadas, "accionRevision"), 0, "vuelve a ser el primer clic");
+    assert.equal(cuantas(llamadas, "revisionSigrid"), 1);
+  });
+}
+
+test("f064 R58: el primer clic en otra incidencia no vale como segundo de la primera", async () => {
+  const { app, llamadas } = await cargado();
+  await app.abrirDetalle(ID(3));
+  await app.aprobar(ID(3));
+  await app.abrirDetalle(ID(4));
+  await app.aprobar(ID(4));
+  assert.equal(cuantas(llamadas, "accionRevision"), 0);
+  assert.equal(app.sigridTextoAprobar(ID(3)), "Aprobar");
+  assert.equal(app.sigridTextoAprobar(ID(4)), "Aprobar a pesar del conflicto");
+});
+
+for (const [que, extra, segundoClic] of [
+  ["sin hallazgos", null, false],
+  ["solo con un aviso", hallazgo("coincide", "aviso", ID(5), "RS99.05/0002", { criterios: ["misma_unidad_oficio_ubicacion"] }), false],
+  ["con un coincide conflicto", hallazgo("coincide", "conflicto", ID(5), "RS99.10/0005", { criterios: ["misma_unidad_oficio_ubicacion"] }), true],
+  ["con ya_en_sigrid (aunque llegue como aviso)", hallazgo("ya_en_sigrid", "aviso", ID(5), "RS99.09/0003"), true],
+  ["con varias_en_sigrid", hallazgo("varias_en_sigrid", "conflicto", ID(5), "RS99.09/0003", { sigrid_cods: ["RS99.09/0003", "RS99.05/0002"] }), true],
+]) {
+  test(`f064 R58: ${que}, ${segundoClic ? "pide el segundo clic" : "«Aprobar» manda al primer clic"}`, async () => {
+    const { app, llamadas } = await cargado({
+      revisionSigrid: () => {
+        const r = sigridDeLaObra(OBRA);
+        if (extra) r.hallazgos.push(extra);
+        return r;
+      },
+    });
+    await app.abrirDetalle(ID(5));
+    await app.aprobar(ID(5));
+    assert.equal(cuantas(llamadas, "accionRevision"), segundoClic ? 0 : 1);
+  });
+}
+
+test("f064 R58: con Sigrid leyendo todavía, «Aprobar» funciona como en F-038", async () => {
+  const sigrid = aplazada();
+  const { app, llamadas } = await cargado({ revisionSigrid: () => sigrid.promesa });
+  await app.abrirDetalle(ID(3));
+  await app.aprobar(ID(3));
+  assert.equal(cuantas(llamadas, "accionRevision"), 1);
+  assert.notEqual(app.sigridNotaDeTarjeta(), "");
+});
+
+// --- R59 · «Los conflictos pueden haber cambiado», sin releer ------------------------------------
+
+test("f064 R59: una acción aceptada marca el panel y no relee Sigrid; una rechazada, no", async () => {
+  const { app, llamadas } = await cargado({
+    accionRevision: [
+      falloApi(422, { error: "x", codigo: "incidencia_no_aprobable", detalle: { motivos: ["sin_ubicacion"] } }),
+      (c) => Object.assign(filaDeBandeja(5, "aprobada"), { incidencia_id: c.incidencia_id }),
+    ],
+  });
+  assert.equal(app.sigridAvisoCambio(), "");
+  await app.abrirDetalle(ID(5));
+
+  await app.aprobar(ID(5));
+  assert.equal(cuantas(llamadas, "accionRevision"), 1);
+  assert.equal(app.sigrid.puedenHaberCambiado, false, "rechazada: no se ha cambiado nada");
+
+  await app.aprobar(ID(5));
+  assert.equal(cuantas(llamadas, "accionRevision"), 2);
+  assert.equal(app.sigrid.puedenHaberCambiado, true);
+  assert.match(app.sigridAvisoCambio(), /^Los conflictos pueden haber cambiado/);
+  assert.equal(cuantas(llamadas, "revisionSigrid"), 1, "sin releer (Q-8)");
+
+  await app.sigridReleer();
+  assert.equal(app.sigrid.puedenHaberCambiado, false, "«Volver a mirar Sigrid» la quita");
+  assert.equal(cuantas(llamadas, "revisionSigrid"), 2);
+});
+
+test("f064 R59: un ensayo con algún idempotente marca el panel y no relee Sigrid; sin idempotentes, no", async () => {
+  for (const [estado, marca] of [["previsto", false], ["idempotente", true]]) {
+    const { app, llamadas } = await cargado({ volcadoEnsayo: () => ensayoDe(estado) });
+    await app.registrar();
+    const sigridAntes = cuantas(llamadas, "revisionSigrid");
+
+    await app.ensayar();
+    await vaciar();
+
+    assert.equal(cuantas(llamadas, "volcadoEnsayo"), 1, estado);
+    assert.equal(app.volcado.vistaEnsayo.hayIdempotente, marca, estado);
+    assert.equal(app.sigrid.puedenHaberCambiado, marca, estado);
+    assert.equal(cuantas(llamadas, "revisionSigrid"), sigridAntes, estado + ": sin releer Sigrid");
+  }
+});
+
+test("f064 R59: tras un volcado, la misma marca y sin releer Sigrid", async () => {
+  const { app, llamadas } = await cargado({ volcadoEnsayo: () => ensayoDe("previsto"), volcadoVolcar: () => volcadoHecho() });
+  await app.registrar();
+  await app.ensayar();
+  assert.equal(app.sigrid.puedenHaberCambiado, false);
+  const sigridAntes = cuantas(llamadas, "revisionSigrid");
+
+  app.pedirVolcado();
+  app.volcado.tecleado = "1";
+  await app.volcar();
+  await vaciar();
+
+  assert.equal(cuantas(llamadas, "volcadoVolcar"), 1);
+  assert.equal(app.sigrid.puedenHaberCambiado, true);
+  assert.equal(cuantas(llamadas, "revisionSigrid"), sigridAntes, "sin releer Sigrid");
+});
+
+// --- R60 · la ficha, sin pedir nada --------------------------------------------------------------
+
+test("f064 R60: desplegar la ficha no hace ninguna petición y enseña los campos con valor", async () => {
+  const { app, llamadas } = await cargado();
+  app.sigridVer("sigrid");
+  const r = app.sigridVisibles()[0];
+  const antes = llamadas.length;
+
+  app.sigridAbrirFicha(r.cod);
+
+  assert.equal(llamadas.length, antes, "ninguna petición");
+  assert.equal(app.sigridFichaAbierta(r.cod), true);
+  assert.deepEqual(app.sigridCamposFicha(r).map((c) => c.campo), ["descripcion_larga", "telefonos_avisos", "correo_avisos", "propietario"]);
+  app.sigridAbrirFicha(r.cod);
+  assert.equal(app.sigridFichaAbierta(r.cod), false, "el mismo botón la pliega");
+});
+
+// --- R53-R57 en el componente ---------------------------------------------------------------------
+
+test("f064 R53-R55: las vistas, sus conteos, los filtros en memoria, «N de M» y «Quitar filtros»", async () => {
+  const { app, llamadas } = await cargado();
+  const antes = llamadas.length;
+  assert.equal(app.sigrid.vista, "bandeja", "por omisión, la bandeja");
+  assert.equal(app.sigridTextoVista("sigrid"), "Ya en Sigrid (6)");
+  assert.equal(app.sigridTextoVista("conflictos"), "Conflictos (3)");
+
+  app.sigridVer("sigrid");
+  assert.equal(app.sigridNDeM(), "6 de 6");
+  app.sigrid.filtros.persona = "alvarez";
+  app.sigridAlFiltrar();
+  assert.deepEqual(app.sigridVisibles().map((r) => r.cod), ["RS99.10/0005"]);
+  assert.equal(app.sigridNDeM(), "1 de 6");
+  app.sigridQuitarFiltros();
+  assert.equal(app.sigridNDeM(), "6 de 6");
+  assert.equal(llamadas.length, antes, "filtrar no pide nada");
+});
+
+test("f064 R54: «Ver más» enseña de 100 en 100 sin pedir nada", async () => {
+  const { app, llamadas } = await cargado({
+    revisionSigrid: () => {
+      const r = sigridDeLaObra(OBRA);
+      r.reclamaciones = [];
+      for (let i = 0; i < 150; i += 1) {
+        r.reclamaciones.push(reclamacion("RS99.01/" + String(1000 + i), "TER"));
+      }
+      r.hallazgos = [];
+      delete r.resumen;
+      return r;
+    },
+  });
+  app.sigridVer("sigrid");
+  const antes = llamadas.length;
+  assert.equal(app.sigridVisibles().length, 100);
+  assert.equal(app.sigridHayMas(), true);
+  app.sigridVerMas();
+  assert.equal(app.sigridVisibles().length, 150);
+  assert.equal(app.sigridHayMas(), false);
+  assert.equal(llamadas.length, antes);
+});
+
+test("f064 R54: la unidad sale con el nombre del catálogo aunque Sigrid respondiera antes que la bandeja", async () => {
+  const bandeja = aplazada();
+  const { app } = montar({ revision: () => bandeja.promesa });
+  const iniciado = app.iniciar();
+  await vaciar();
+  assert.equal(app.sigrid.estado, "leido", "Sigrid llegó primero, sin catálogo");
+  bandeja.resolver(bandejaDeLaObra(OBRA));
+  await iniciado;
+  app.sigridVer("sigrid");
+  assert.equal(app.sigridUnidad(app.sigridVisibles()[0]), "VILLA 91");
+  assert.equal(app.sigridUnidad(app.sigrid.presentado.porCod["RS99.09/0003"]), "9901-03", "sin nombre, el código");
+});
+
+test("f064 R57: «Conflictos» con su filtro por severidad; «Ir a la incidencia» abre la cargada en la bandeja", async () => {
+  const { app } = await cargado();
+  app.sigridVer("conflictos");
+  assert.equal(app.sigrid.severidad, "conflicto");
+  assert.deepEqual(app.sigridPares().map((p) => p.incidencia_id), [ID(3), ID(4), ID(1)]);
+  app.sigridSeveridad("aviso");
+  assert.deepEqual(app.sigridPares().map((p) => p.incidencia_id), [ID(3), ID(2)]);
+  assert.equal(app.sigridPares()[1].cargada, false, "ID(2) no está cargada");
+
+  await app.sigridIrA(ID(3));
+  assert.equal(app.sigrid.vista, "bandeja");
+  assert.equal(app.abierta, ID(3));
+});
+
+test("f064 R56: las líneas de la tarjeta, con el estilo de conflicto según esConflicto (C-B1-2)", async () => {
+  const { app } = await cargado({
+    revisionSigrid: () => {
+      const r = sigridDeLaObra(OBRA);
+      r.hallazgos.push(hallazgo("ya_en_sigrid", "aviso", ID(5), "RS99.09/0003"));
+      return r;
+    },
+  });
+  assert.deepEqual(
+    app.sigridLineas(ID(3)).map((l) => [l.texto, l.conflicto]),
+    [
+      ["Choca con RS99.10/0005 (Sin atender): misma unidad, oficio y ubicación", true],
+      ["Ya hubo una igual, cerrada: RS99.05/0002 (Cerrada, mayo de 2026)", false],
+    ],
+  );
+  assert.deepEqual(app.sigridLineas(ID(5)).map((l) => l.conflicto), [true], "ya_en_sigrid llegado como aviso pinta como conflicto");
+  assert.deepEqual(app.sigridLineas(ID(6)), []);
+});
+
+// --- R61 · sigrid y volcado no se mezclan --------------------------------------------------------
+
+test("f064 R61: los datos de Sigrid viven en `sigrid`; `volcado` sigue sin ficha tras «Registrar»", async () => {
+  const { app } = await cargado();
+  await app.registrar();
+
+  assert.match(JSON.stringify(app.sigrid), /PROPIETARIA EJEMPLO ÁLVAREZ/, "la ficha vive en sigrid (Q-6)");
+  assert.doesNotMatch(JSON.stringify(app.volcado), /ficha|PROPIETARIA|ejemplo\.invalid/i, "volcado sin ficha (F-040 R55)");
+  assert.equal(app.volcado.sigrid, undefined);
+  assert.equal(app.sigrid.volcado, undefined);
+});
+
+// --- bandeja.html contra el componente -----------------------------------------------------------
+
+const BANDEJA_HTML = path.join(__dirname, "..", "bandeja.html");
+
+function leerBandeja() {
+  return fs.readFileSync(BANDEJA_HTML, "utf-8");
+}
+
+const IDS_DE_SIGRID = ["sigrid", "sigrid-reclamaciones", "sigrid-conflictos"];
+
+/** Lo que pinta el panel de Sigrid y sus vistas (dentro de `#sigrid`, `#sigrid-reclamaciones` o `#sigrid-conflictos`). */
+function deSigrid(elementos) {
+  return elementos.filter(
+    (e) => IDS_DE_SIGRID.includes(e.atributos.id) || e.antepasados.some((a) => IDS_DE_SIGRID.includes(a.atributos.id)),
+  );
+}
+
+function metodoDe(e) {
+  const m = (e.atributos["@click"] || "").match(/^\s*([\w$.]+)\s*\(/);
+  return m ? m[1] : null;
+}
+
+/** El componente cargado con todo abierto: el primer clic dado, la marca de R59, la ficha desplegada. */
+async function alcanceConTodo(vista) {
+  const { app } = await cargado();
+  await app.abrirDetalle(ID(3));
+  await app.aprobar(ID(3));
+  app.sigrid.puedenHaberCambiado = true;
+  if (vista !== "bandeja") {
+    app.sigridVer(vista);
+  }
+  app.sigridSeveridad("todos");
+  app.sigridAbrirFicha("RS99.10/0005");
+  return app;
+}
+
+for (const vista of ["bandeja", "sigrid", "conflictos"]) {
+  test(`f064 R53, R63: en la vista «${vista}», cada expresión de bandeja.html se evalúa contra el componente sin error`, async () => {
+    const app = await alcanceConTodo(vista);
+    const { elementos, problemas } = recorrer(leerBandeja(), app);
+
+    assert.deepEqual(problemas, []);
+    assert.ok(deSigrid(elementos).length > 10, `el panel de Sigrid pinta ${deSigrid(elementos).length} elementos: ¿se ha leído?`);
+  });
+}
+
+test("f064 R53: el panel de Sigrid y la vista pedida se ven; las demás, no", async () => {
+  for (const vista of ["bandeja", "sigrid", "conflictos"]) {
+    const app = await alcanceConTodo(vista);
+    const { elementos } = recorrer(leerBandeja(), app);
+    const ids = elementos.map((e) => e.atributos.id).filter(Boolean);
+    assert.ok(ids.includes("sigrid"), "el panel");
+    assert.equal(ids.includes("sigrid-reclamaciones"), vista === "sigrid", vista);
+    assert.equal(ids.includes("sigrid-conflictos"), vista === "conflictos", vista);
+    const lista = elementos.find((e) => e.atributos.id === "bandeja-lista");
+    assert.ok(lista, "la lista de F-038 sigue en la página");
+    assert.equal(lista.visible, vista === "bandeja", vista + ": la lista de F-038 solo en «Bandeja»");
+  }
+});
+
+test("f064 R54, R57, R65: en «Ya en Sigrid» y «Conflictos» ningún botón escribe", async () => {
+  const leen = ["sigridAbrirFicha", "sigridVerMas", "sigridQuitarFiltros", "sigridIrA", "sigridSeveridad", "sigridAlFiltrar"];
+  for (const [vista, id] of [["sigrid", "sigrid-reclamaciones"], ["conflictos", "sigrid-conflictos"]]) {
+    const app = await alcanceConTodo(vista);
+    const { elementos } = recorrer(leerBandeja(), app);
+    const pintados = elementos.filter((e) => e.antepasados.some((a) => a.atributos.id === id));
+    const metodos = pintados.map(metodoDe).filter(Boolean);
+    assert.ok(metodos.length >= 1, vista);
+    metodos.forEach((m) => assert.ok(leen.includes(m), `${vista}: ${m} no es de solo lectura`));
+  }
+});
+
+test("f064 R60: la ficha desplegada lleva el aviso de datos personales y pinta cada campo como texto", async () => {
+  const app = await alcanceConTodo("sigrid");
+  const { elementos } = recorrer(leerBandeja(), app);
+  const aviso = deSigrid(elementos).filter((e) => /Datos personales: no los copies fuera de Sigrid/.test(e.atributos["x-text"] || ""));
+  const valores = deSigrid(elementos).filter((e) => (e.atributos["x-text"] || "") === "campo.valor");
+  assert.ok(aviso.length >= 1 || leerBandeja().includes("Datos personales: no los copies fuera de Sigrid"), "el aviso");
+  assert.ok(valores.length >= 1, "los campos, con x-text");
+});
+
+test("f064 R51, R52: «Volver a mirar Sigrid» está en el panel, llama a sigridReleer y no se pulsa mientras se lee", async () => {
+  const { app } = await cargado();
+  const { elementos } = recorrer(leerBandeja(), app);
+  const botones = deSigrid(elementos).filter((e) => e.nombre === "button" && metodoDe(e) === "sigridReleer");
+
+  assert.equal(botones.length, 1);
+  const alcance = Object.create(botones[0].alcance);
+  alcance.sigrid = Object.assign({}, app.sigrid, { estado: "leyendo" });
+  assert.equal(Boolean(evaluarEn(alcance, botones[0].atributos[":disabled"])), true);
+  alcance.sigrid = Object.assign({}, app.sigrid, { estado: "error" });
+  assert.equal(Boolean(evaluarEn(alcance, botones[0].atributos[":disabled"])), false);
+});
+
+test("f064 R58: el botón «Aprobar» de bandeja.html dice «Aprobar a pesar del conflicto» tras el primer clic", async () => {
+  const app = await alcanceConTodo("bandeja");
+  const { elementos } = recorrer(leerBandeja(), app);
+  const aprobar = elementos.filter((e) => e.nombre === "button" && metodoDe(e) === "aprobar");
+
+  assert.equal(aprobar.length, 1);
+  assert.equal(evaluarEn(aprobar[0].alcance, aprobar[0].atributos["x-text"]), "Aprobar a pesar del conflicto");
+});
+
+test("f064 R63: sin el panel de Sigrid (los componentes de F-038 y F-040), bandeja.html se evalúa igual sin error", async () => {
+  const { api } = apiDeLaPagina({ identidad: IDENTIDAD, revision: () => bandejaDeLaObra(OBRA), volcadoPanel: () => panelDeVolcado() });
+  const app = Volcado.conPanel(Revision.crearAppRevision({ api: api, parametros: "?obra=" + OBRA }), { api: api, reloj: relojQuieto() });
+  await app.iniciar();
+  await app.abrirDetalle(ID(3));
+  const { elementos, problemas } = recorrer(leerBandeja(), app);
+
+  assert.deepEqual(problemas, []);
+  assert.deepEqual(deSigrid(elementos), [], "sin el módulo, nada del panel");
+  const aprobar = elementos.find((e) => e.nombre === "button" && metodoDe(e) === "aprobar");
+  assert.ok(aprobar, "«Aprobar» sigue");
+  assert.equal(evaluarEn(aprobar.alcance, aprobar.atributos["x-text"]), "Aprobar");
+  const lista = elementos.find((e) => e.atributos.id === "bandeja-lista");
+  assert.equal(Boolean(lista && lista.visible), true, "la lista de F-038 se ve");
+});
+
+test("f064 R63: control: un nombre que el componente no tiene, en el panel de Sigrid, salta", async () => {
+  const html = leerBandeja();
+  const app = await alcanceConTodo("sigrid");
+  for (const [viejo, nuevo] of [
+    ['@click="sigridReleer()"', '@click="sigridReleerla()"'],
+    ['x-text="sigridNDeM()"', 'x-text="sigridNDeMal()"'],
+  ]) {
+    assert.ok(html.includes(viejo), `el control no encuentra ${viejo}`);
+    const { problemas } = recorrer(html.replace(viejo, nuevo), app);
+    assert.notDeepEqual(problemas, [], `${nuevo}: el recorrido no lo ve`);
+  }
 });

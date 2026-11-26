@@ -1,6 +1,12 @@
 <!-- progress/current.md -->
 # Sesión activa
 
+> ## F-066 al backlog y F-064 en revisión de spec (líder, 2026-11-26)
+> F-066 pasa de `blocked` a `pending` por decisión del humano («la f66 pasala a backlog»); su trabajo sigue en
+> `feature/F-066-mudanza-posventa` (Bloque 2 sin review; ver la entrada de F-066 más abajo). F-064 (`spec_ready`, spec
+> aprobada el 2026-10-21): la rama trae `dev` 7c9b89c (`a33c161`) y el spec-author la revisa contra lo cerrado desde
+> entonces (F-065, F-038, F-040, F-072) antes de lanzarla; vuelve al humano si cambia alguna decisión aprobada.
+
 > ## F-040 · CERRADA y en `dev` (líder, 2026-11-24)
 > T5.3 (503 con la ventana cerrada), T5.4 (`RS26.11/0091`, SAT, tipo 0003; ventana abierta por el humano y cerrada
 > por el líder), T5.5 y T5.6 (el parte no se anula, por decisión del humano). T6 (R57) y T6 bis (R58) del
@@ -184,7 +190,7 @@
 > funciones en `js/api.js`, composición en `appRevision`, README y ARCHITECTURE); suites del front en verde. T3 hecha: 82 mutantes
 > a mano, 1 vivo equivalente (V3) para aceptación del humano. Review: CHANGES_REQUESTED (C-B1-1, C-B1-2); corregidas con RED, 12/12 mutantes muertos, a la espera de re-review. Pendiente fuera del encargo: `azure-apps/postventa_incidencias.md` (R58). Detalle en `progress/impl_F-040.md`.
 
-> ## F-066 · `blocked` (aparcada, sin fallo) · 2026-10-27 · espera a que termine F-040
+> ## F-066 · `pending` desde el 2026-11-26 (antes `blocked`, aparcada, sin fallo) · 2026-10-27 · espera a que termine F-040
 > **Aparcada por el humano el 2026-10-27** para hacer F-040. Bloque 1 y T3 hechos y APROBADOS (lote versionado
 > `config/mudanza_f066.yaml`, 358 + 10). **Bloque 2 (T4–T6)** implementado en la rama F-066 (`57a3eb0`..`38d1c73`),
 > mutación 27/27 muertos (`progress/mutacion_F-066_bloque2.md`), **sin review**: al retomar, el implementer cierra su

@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **73 features**, 38 abiertas y 35 terminadas. Por columna: 0 en Review, 1 en Blocked, 0 en In progress, 2 en Spec aprobada, 0 en To do, 35 en Backlog y 35 en Done.
+Resumen: **73 features**, 38 abiertas y 35 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 2 en Spec aprobada, 0 en To do, 36 en Backlog y 35 en Done.
 
 ## Review
 
@@ -11,9 +11,7 @@ _Nada esperando revisión._
 
 ## Blocked
 
-| # | Feature | Prioridad | Rigor | Rama |
-|---|---|---|---|---|
-| F-066 | Mudanza a Posventa de los partes de la 0677 archivados en IT, y archivado sin cierre de los que quedaron sin archivar | 4 | critico | `feature/F-066-mudanza-posventa` |
+_Ninguna feature bloqueada._
 
 ## In progress
 
@@ -35,6 +33,7 @@ _Nada comprometido._
 | # | Feature | Prioridad | Rigor | Rama |
 |---|---|---|---|---|
 | F-070 | Código de obra sin el 0 inicial: 677 y 0677 son la misma obra en todos los campos | 3 | critico | `feature/F-070-obra-sin-cero-inicial` |
+| F-066 | Mudanza a Posventa de los partes de la 0677 archivados en IT, y archivado sin cierre de los que quedaron sin archivar | 4 | critico | `feature/F-066-mudanza-posventa` |
 | F-067 | Registrar incidencias desde el PDF de repasos del cliente (backend): un PDF por unidad, casado de ubicaciones, prioridades y oficios, y fotos a SharePoint | 5 | critico | `feature/F-067-pdf-repasos-cliente` |
 | F-068 | Página de carga del PDF de repasos en el portal: elegir la unidad y casar a mano ubicaciones, prioridades y oficios | 5 | estandar | `feature/F-068-pagina-pdf-repasos` |
 | F-069 | Fotos de las incidencias del PDF de repasos a Sigrid como gráfico | 6 | critico | `feature/F-069-fotos-repasos-sigrid` |
@@ -120,9 +119,9 @@ Alta del 2026-11-03 por decisión del humano. Hoy hay que escribir la obra con s
 
 ### F-066 · Mudanza a Posventa de los partes de la 0677 archivados en IT, y archivado sin cierre de los que quedaron sin archivar
 
-estado **bloqueada** · prioridad 4 · rigor `critico` · SDD sí · rama `feature/F-066-mudanza-posventa`
+estado **pendiente** · prioridad 4 · rigor `critico` · SDD sí · rama `feature/F-066-mudanza-posventa`
 
-Alta del 2026-10-26 por petición del humano. Las 16 remesas de su carpeta local «mover» (370 partes de una hoja, obra 0677) se archivaron con la ruta vieja: biblioteca del sitio de IT, carpeta plana Postventa/0677. Clasificación en solo lectura en progress/explore_mudanza_IT.md. Decisiones del humano (2026-10-26): (1) los 358 partes con traza archivado en IT se MUEVEN a la estructura de Posventa con la lógica completa del archivado de F-013 (obra / PARTES INCIDENCIAS / unidad / PARTES FIRMADOS), lista cerrada de huellas, no «todo IT»: los 42 de pruebas (2026-08-26 a 2026-09-18) se quedan; esto CAMBIA la decisión del 2026-09-22 de F-013 (requirements.md §8, «olvidar, pero no borrar»); (2) los 6 aptos sin archivar se archivan SIN cerrar en Sigrid; (3) los 4 no aptos (firma: casilla vacía) también, una vez aprobados por una persona en el front (F-026: el archivado exige parte aprobado). Cero escrituras en Sigrid en toda la feature; resolver el destino solo la lee. Reprocesar por el front no sirve: paso_archivo corta por la traza archivado (F-033). Graph no mueve entre bibliotecas: copiar, comprobar, y solo entonces borrar el origen. La traza se actualiza y conserva de dónde venía. Fuera: los 42 de pruebas, el escaneo doc0291… sin procesar (queda para el front) y cualquier cierre en Sigrid. Implementación después de cerrar F-038 (máximo una in_progress). SPEC APROBADA por el humano el 2026-10-26 («si»: Q-0, enmienda de F-033 R21, y Q-1 a Q-14 según la recomendación del spec-author; Q-14 sin decisión aparte, se aplica la recomendada). Spec: rama feature/F-066-mudanza-posventa (worktree postventa-f066, bf5405c), specs/F-066-mudanza-posventa/ e informe progress/spec_F-066.md con Q-0 a Q-14. Implementación después de F-038 (T0). El grupo A (T30) no depende de código y puede hacerse antes.
+Alta del 2026-10-26 por petición del humano. Las 16 remesas de su carpeta local «mover» (370 partes de una hoja, obra 0677) se archivaron con la ruta vieja: biblioteca del sitio de IT, carpeta plana Postventa/0677. Clasificación en solo lectura en progress/explore_mudanza_IT.md. Decisiones del humano (2026-10-26): (1) los 358 partes con traza archivado en IT se MUEVEN a la estructura de Posventa con la lógica completa del archivado de F-013 (obra / PARTES INCIDENCIAS / unidad / PARTES FIRMADOS), lista cerrada de huellas, no «todo IT»: los 42 de pruebas (2026-08-26 a 2026-09-18) se quedan; esto CAMBIA la decisión del 2026-09-22 de F-013 (requirements.md §8, «olvidar, pero no borrar»); (2) los 6 aptos sin archivar se archivan SIN cerrar en Sigrid; (3) los 4 no aptos (firma: casilla vacía) también, una vez aprobados por una persona en el front (F-026: el archivado exige parte aprobado). Cero escrituras en Sigrid en toda la feature; resolver el destino solo la lee. Reprocesar por el front no sirve: paso_archivo corta por la traza archivado (F-033). Graph no mueve entre bibliotecas: copiar, comprobar, y solo entonces borrar el origen. La traza se actualiza y conserva de dónde venía. Fuera: los 42 de pruebas, el escaneo doc0291… sin procesar (queda para el front) y cualquier cierre en Sigrid. Implementación después de cerrar F-038 (máximo una in_progress). SPEC APROBADA por el humano el 2026-10-26 («si»: Q-0, enmienda de F-033 R21, y Q-1 a Q-14 según la recomendación del spec-author; Q-14 sin decisión aparte, se aplica la recomendada). Spec: rama feature/F-066-mudanza-posventa (worktree postventa-f066, bf5405c), specs/F-066-mudanza-posventa/ e informe progress/spec_F-066.md con Q-0 a Q-14. Implementación después de F-038 (T0). El grupo A (T30) no depende de código y puede hacerse antes. DEVUELTA AL BACKLOG el 2026-11-26 por decisión del humano («la f66 pasala a backlog»), al cerrar F-040: pasa de blocked a pending. Lo hecho se conserva en la rama feature/F-066-mudanza-posventa: Bloque 1 y Bloque 2 (T4-T6, mutación 27/27) sin review; al retomarla, la rama trae dev, el implementer cierra su informe, review del Bloque 2 y después Bloque 3.
 
 ### F-064 · La bandeja enseña también las incidencias que ya están en Sigrid y los conflictos con lo importado
 

@@ -1838,3 +1838,131 @@ test("f064 R63: control: un nombre que el componente no tiene, en el panel de Si
     assert.notDeepEqual(problemas, [], `${nuevo}: el recorrido no lo ve`);
   }
 });
+
+// --- T6 · los asesinos de los mutantes que sobrevivieron a la primera pasada --------------------
+//
+// `progress/mutacion_F-064.md`: cada test nombra el mutante que mata.
+
+test("f064 R58 (T6, S05): el pendiente de una incidencia no vale para el clic en otra, aunque coincidan fila y vista", () => {
+  const pendiente = SigridBandeja.armarPendiente(ID(3), DONDE);
+  assert.equal(SigridBandeja.necesitaSegundoClic(ID(4), hallazgosDe(ID(4)), pendiente, DONDE), true);
+  assert.equal(SigridBandeja.necesitaSegundoClic(ID(3), hallazgosDe(ID(3)), pendiente, DONDE), false, "control: la misma, pasa");
+});
+
+test("f064 R58 (T6, S12, S91): con «Volver a mirar Sigrid» en vuelo, la foto anterior no frena ni pinta líneas", async () => {
+  const segunda = aplazada();
+  const { app, llamadas } = await cargado({ revisionSigrid: [() => sigridDeLaObra(OBRA), () => segunda.promesa] });
+  assert.ok(app.sigridLineas(ID(3)).length > 0, "control: leído, ID(3) tiene sus líneas");
+
+  const releyendo = app.sigridReleer();
+  assert.equal(app.sigrid.estado, "leyendo");
+  assert.deepEqual(app.sigridLineas(ID(3)), [], "leyendo, ninguna línea de la foto anterior");
+  await app.abrirDetalle(ID(3));
+  await app.aprobar(ID(3));
+  assert.equal(cuantas(llamadas, "accionRevision"), 1, "leyendo, «Aprobar» va al primer clic, como en F-038");
+
+  segunda.resolver(sigridDeLaObra(OBRA));
+  await releyendo;
+});
+
+test("f064 R52 (T6, S25): de dos lecturas de la misma obra en vuelo, manda la última", async () => {
+  const primera = aplazada();
+  const tercera = aplazada();
+  const { app } = await cargado({
+    revisionSigrid: [() => primera.promesa, () => sigridDeLaObra(OTRA_OBRA), () => tercera.promesa],
+  });
+  app.obra = OTRA_OBRA;
+  await app.cargar();
+  await vaciar();
+  app.obra = OBRA;
+  await app.cargar();
+  await vaciar();
+
+  tercera.resolver(Object.assign(sigridDeLaObra(OBRA), { reclamaciones: [] }));
+  await vaciar();
+  assert.equal(app.sigrid.presentado.reclamaciones.length, 0);
+  primera.resolver(sigridDeLaObra(OBRA));
+  await vaciar();
+  assert.equal(app.sigrid.presentado.reclamaciones.length, 0, "la primera lectura, tardía, se tira");
+});
+
+test("f064 R59 (T6, S40): una acción que falla y recarga la bandeja (409) no pone la marca", async () => {
+  const { app, llamadas } = await cargado({
+    accionRevision: [falloApi(409, { error: "x", codigo: "revision_desactualizada" })],
+  });
+  await app.abrirDetalle(ID(5));
+  await app.aprobar(ID(5));
+  assert.equal(cuantas(llamadas, "accionRevision"), 1);
+  assert.ok(cuantas(llamadas, "revision") >= 2, "control: la bandeja se ha recargado");
+  assert.equal(app.sigrid.puedenHaberCambiado, false);
+});
+
+test("f064 R54 (T6, S94): las opciones del filtro de unidad llevan el nombre del catálogo", async () => {
+  const { app } = await cargado();
+  const unidades = app.sigridOpciones().unidades;
+  assert.ok(unidades.some((u) => u.codigo === "9901-01" && u.texto === "9901-01 · VILLA 91"), JSON.stringify(unidades));
+});
+
+test("f064 R57 (T6, S96): «Ir a la incidencia» de una no cargada no hace nada, ni cambiar de vista", async () => {
+  const { app, llamadas } = await cargado();
+  app.sigridVer("conflictos");
+  const antes = cuantas(llamadas, "historialRevision");
+  await app.sigridIrA(ID(77));
+  assert.equal(app.sigrid.vista, "conflictos");
+  assert.equal(cuantas(llamadas, "historialRevision"), antes);
+});
+
+test("f064 R57 (T6, S97): referencia_desconocida no sale en «Conflictos» aunque llegara con incidencia", () => {
+  const p = presentado();
+  p.hallazgos.push(Object.assign({}, p.hallazgos.find((h) => h.tipo === "referencia_desconocida"), { incidencia_id: ID(3) }));
+  const pares = SigridBandeja.paresDeConflicto(p, [ID(3)], "todos");
+  assert.ok(pares.length > 0, "control: hay pares");
+  assert.equal(pares.filter((par) => par.tipo === "referencia_desconocida").length, 0);
+});
+
+test("f064 R61 (T6, S106): de la ficha solo quedan en memoria los campos de R33", () => {
+  const r = respuesta();
+  r.reclamaciones[0].ficha = Object.assign({}, r.reclamaciones[0].ficha, { dni_inventado: "DNI-INVENTADO", direccion: "CALLE EJEMPLO 0" });
+  const p = SigridBandeja.presentarSigrid(r, catalogo());
+  assert.deepEqual(Object.keys(p.reclamaciones[0].ficha), Array.from(SigridBandeja.CAMPOS_DE_LA_FICHA));
+});
+
+test("f064 R61 (T6, S111): del error de Sigrid solo se guarda código, http y tipo", async () => {
+  const { app } = await cargado({
+    revisionSigrid: () => falloApi(503, { error: "Mensaje inventado del servicio", detalle: { algo: "x" } }),
+  });
+  assert.equal(app.sigrid.estado, "error");
+  assert.deepEqual(Object.keys(app.sigrid.error).sort(), ["codigo", "http", "tipo"]);
+});
+
+test("f064 R63 (T6, R06): appRevision() compone el panel de Sigrid sobre el de volcado, con el mismo api", () => {
+  const fuente = fs.readFileSync(path.join(__dirname, "..", "js", "revision.js"), "utf8");
+  const apiFalso = { soy: "api" };
+  const compuestas = [];
+  const ventana = {
+    CONFIG_POSTVENTA: { baseApi: "/api" },
+    Api: { crearApi: () => apiFalso },
+    location: { search: "?obra=" + OBRA },
+    Volcado: { conPanel: (app, deps) => (compuestas.push(["volcado", deps.api]), Object.assign(app, { conVolcado: true })) },
+    SigridBandeja: {
+      conPanel: (app, deps) => (compuestas.push(["sigrid", deps.api, app.conVolcado]), Object.assign(app, { conSigrid: true })),
+    },
+  };
+  require("node:vm").runInNewContext(fuente, { window: ventana, console: console });
+  const app = ventana.appRevision();
+  assert.deepEqual(compuestas, [["volcado", apiFalso], ["sigrid", apiFalso, true]]);
+  assert.equal(app.conSigrid, true);
+
+  delete ventana.SigridBandeja;
+  assert.equal(ventana.appRevision().conSigrid, undefined, "sin el módulo, la de F-040");
+});
+
+test("f064 R58 (T6, S18): con la vista cambiada tras el primer clic, el botón vuelve a decir «Aprobar»", async () => {
+  const { app } = await cargado();
+  await app.abrirDetalle(ID(3));
+  await app.aprobar(ID(3));
+  assert.equal(app.sigridTextoAprobar(ID(3)), "Aprobar a pesar del conflicto", "control: armado");
+  app.sigrid.vista = "conflictos";
+  assert.equal(app.sigridTextoAprobar(ID(3)), "Aprobar");
+  assert.deepEqual(app.sigridConflictosPendientes(ID(3)), []);
+});

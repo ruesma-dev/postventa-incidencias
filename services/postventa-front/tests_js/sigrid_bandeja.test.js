@@ -1516,6 +1516,19 @@ test("f064 R58: con Sigrid leyendo todavía, «Aprobar» funciona como en F-038"
   assert.notEqual(app.sigridNotaDeTarjeta(), "");
 });
 
+test("f064 R58 (C-B2-1): con Sigrid leyendo, la tarjeta dice que aún no se han mirado los conflictos y que «Aprobar» va como siempre", async () => {
+  const sigrid = aplazada();
+  const { app } = await cargado({ revisionSigrid: () => sigrid.promesa });
+  assert.equal(app.sigrid.estado, "leyendo");
+  const nota = app.sigridNotaDeTarjeta();
+  assert.match(nota, /todavía no se han podido mirar los conflictos/);
+  assert.match(nota, /«Aprobar» funciona como siempre/);
+  assert.notEqual(nota, app.sigridTextoPanel(), "la tarjeta no repite solo el texto del panel");
+  sigrid.resolver(sigridDeLaObra(OBRA));
+  await vaciar();
+  assert.equal(app.sigridNotaDeTarjeta(), "", "leído, la tarjeta ya no lleva la nota");
+});
+
 // --- R59 · «Los conflictos pueden haber cambiado», sin releer ------------------------------------
 
 test("f064 R59: una acción aceptada marca el panel y no relee Sigrid; una rechazada, no", async () => {

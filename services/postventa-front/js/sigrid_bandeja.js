@@ -726,6 +726,10 @@
   const TEXTO_PUEDEN_HABER_CAMBIADO =
     "Los conflictos pueden haber cambiado desde que se miró Sigrid. «Volver a mirar Sigrid» los actualiza.";
   const TEXTO_TARJETA_SIN_MIRAR = "No se han podido mirar los conflictos con Sigrid: «Aprobar» funciona como siempre.";
+  // C-B2-1 · R58 también mientras se lee: en frío la lectura pasa de 35 s y quien
+  // apruebe en ese rato tiene que saber que se salta la comprobación.
+  const TEXTO_TARJETA_LEYENDO =
+    "Leyendo Sigrid…: todavía no se han podido mirar los conflictos; «Aprobar» funciona como siempre.";
   const TEXTO_APROBAR = "Aprobar";
   const TEXTO_APROBAR_A_PESAR = "Aprobar a pesar del conflicto";
 
@@ -1025,7 +1029,7 @@
         if (this.sigrid.estado === "leido") {
           return "";
         }
-        return this.sigrid.estado === "leyendo" ? TEXTO_LEYENDO : TEXTO_TARJETA_SIN_MIRAR;
+        return this.sigrid.estado === "leyendo" ? TEXTO_TARJETA_LEYENDO : TEXTO_TARJETA_SIN_MIRAR;
       },
 
       /** Los hallazgos de la incidencia si Sigrid está leído; si no, `null` (nada que mirar). */

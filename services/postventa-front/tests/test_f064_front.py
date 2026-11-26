@@ -29,6 +29,7 @@ import re
 
 import pytest
 from test_f007_estaticos import _sin_comentarios
+from test_f035_paginas import _seccion_md, palabras_que_faltan
 from test_f035_portal import RAIZ_FRONT, leer_html_texto
 from test_f036_front import datos_reales, problemas_de_carga
 
@@ -369,3 +370,140 @@ def test_f064_r50_los_dos_enganches_de_revision_js_sin_nombrar_la_ruta():
     cuerpo = cargar.group(1)
     assert cuerpo.index("this.sigridAlCargar(") < cuerpo.index("await api.revision("), "antes de esperar a la bandeja (R50)"
     assert "await this.sigridAlCargar(" not in cuerpo, "sin await (R50)"
+
+
+# --- R68 · La documentación: README, arquitectura, INTEGRACION.md y su copia de azure-apps (T5) -----------
+
+README = RAIZ_FRONT / "README.md"
+ARCHITECTURE = RAIZ_FRONT.parents[1] / "docs" / "ARCHITECTURE.md"
+INTEGRACION = RAIZ_FRONT.parents[1] / "docs" / "INTEGRACION.md"
+#: El repositorio del ecosistema, hermano de este (o del worktree): se salta si no está en la máquina.
+COPIA_AZURE_APPS = RAIZ_FRONT.parents[2] / "azure-apps" / "postventa_incidencias.md"
+
+TITULO_README = "Las reclamaciones de Sigrid en la bandeja (F-064)"
+TITULO_ARQUITECTURA = "### El panel de Sigrid (F-064)"
+
+#: Lo que cuenta el README del front (R68: el panel, los filtros, la ficha y dónde no van los datos personales).
+PALABRAS_DEL_README = (
+    "bandeja.html",
+    "js/sigrid_bandeja.js",
+    "SigridBandeja.conPanel",
+    "GET /api/revision/sigrid",
+    "revisionSigrid",
+    "sin reintento",
+    "Volver a mirar Sigrid",
+    "Ya en Sigrid",
+    "Conflictos",
+    "Quitar filtros",
+    "teléfono",
+    "Aprobar a pesar del conflicto",
+    "Los conflictos pueden haber cambiado",
+    "Registrar",
+    "ficha",
+    AVISO_DE_DATOS_PERSONALES,
+    "consola",
+    "almacenamiento",
+    "URL",
+    "innerHTML",
+    "volcado",
+)
+
+#: Lo que cuenta `docs/ARCHITECTURE.md` (R68 y C-B2-3 de la review del B2): los dos enganches y los cuatro
+#: envoltorios de `conPanel`, y que acoplan **por nombre** con F-038 y F-040.
+PALABRAS_DE_LA_ARQUITECTURA = (
+    "js/sigrid_bandeja.js",
+    "SigridBandeja.conPanel",
+    "GET /api/revision/sigrid",
+    "sigridAlCargar",
+    "sigridAntesDeAprobar",
+    "abrirDetalle",
+    "cerrarDetalle",
+    "actuar",
+    "volcadoReleer",
+    "cuerpoDeAccion",
+    "por nombre",
+    "F-038",
+    "F-040",
+    "R58",
+    "R59",
+    "ficha",
+)
+
+#: El párrafo de §8 de `INTEGRACION.md` y la viñeta de §7: lo que exponemos y consumimos no cambia, y los datos
+#: personales se quedan en la memoria de la página.
+PALABRAS_DE_INTEGRACION_8 = (
+    "bandeja.html",
+    "js/sigrid_bandeja.js",
+    "GET /api/revision/sigrid",
+    "F-065",
+    "ninguna ruta",
+    "Volver a mirar Sigrid",
+    "ficha",
+)
+PALABRAS_DE_INTEGRACION_7 = ("bandeja.html", "ficha", "memoria", "consola", "almacenamiento", "URL")
+
+
+def _parrafo_que_empieza(texto: str, principio: str) -> str | None:
+    """El párrafo (o la viñeta) de Markdown que empieza por `principio`, normalizado; `None` si no hay uno solo.
+
+    Una viñeta va hasta la siguiente viñeta o el siguiente blanco."""
+    trozos = re.split(r"\n\s*\n|\n(?=- )", texto.replace("\r\n", "\n"))
+    bloques = [b for b in trozos if b.lstrip().startswith(principio)]
+    if len(bloques) != 1:
+        return None
+    return " ".join(bloques[0].replace("*", "").split())
+
+
+def problemas_de_la_documentacion_f064(readme: str, arquitectura: str, integracion: str) -> list[str]:
+    """Lo que la documentación de F-064 no dice. Vacío = correcto."""
+    problemas = palabras_que_faltan(readme, TITULO_README, PALABRAS_DEL_README)
+    problemas += palabras_que_faltan(arquitectura, TITULO_ARQUITECTURA, PALABRAS_DE_LA_ARQUITECTURA)
+    if TITULO_ARQUITECTURA in arquitectura:
+        f038 = arquitectura.index("## La página de revisión (F-038)")
+        siguiente = arquitectura.find("\n## ", f038 + 1)
+        if not f038 < arquitectura.index(TITULO_ARQUITECTURA) < siguiente:
+            problemas.append("el panel de Sigrid no va dentro de «La página de revisión (F-038)»")
+    f065 = _seccion_md(arquitectura, "## Las reclamaciones de Sigrid en la revisión (F-065)") or ""
+    if "El panel de Sigrid (F-064)" not in f065 or "bandeja.html" not in f065:
+        problemas.append("la sección de F-065 no lleva a «El panel de Sigrid (F-064)» de bandeja.html")
+    for principio, palabras in (("**Desde F-064**", PALABRAS_DE_INTEGRACION_8), ("- Desde **F-064**", PALABRAS_DE_INTEGRACION_7)):
+        parrafo = _parrafo_que_empieza(integracion, principio)
+        if parrafo is None:
+            problemas.append(f"INTEGRACION.md no tiene un solo párrafo «{principio}…»")
+            continue
+        problemas += [f"«{principio}» no dice «{p}»" for p in palabras if p not in parrafo]
+    return problemas
+
+
+def test_f064_r68_la_documentacion_cuenta_el_panel_de_sigrid():
+    problemas = problemas_de_la_documentacion_f064(
+        README.read_text(encoding="utf-8"),
+        ARCHITECTURE.read_text(encoding="utf-8"),
+        INTEGRACION.read_text(encoding="utf-8"),
+    )
+    assert problemas == [], "; ".join(problemas)
+
+
+@pytest.mark.parametrize("quitar", ["volcadoReleer", "cerrarDetalle", "por nombre"])
+def test_f064_r68_control_la_arquitectura_sin_un_envoltorio_salta(quitar):
+    arquitectura = ARCHITECTURE.read_text(encoding="utf-8")
+    assert quitar in arquitectura, "el control no encuentra la palabra"
+    inicio = arquitectura.index(TITULO_ARQUITECTURA)
+    fin = arquitectura.find("\n## ", inicio)
+    mutada = arquitectura[:inicio] + arquitectura[inicio:fin].replace(quitar, "x") + arquitectura[fin:]
+    problemas = problemas_de_la_documentacion_f064(
+        README.read_text(encoding="utf-8"), mutada, INTEGRACION.read_text(encoding="utf-8")
+    )
+    assert any(quitar in p for p in problemas)
+
+
+sin_azure_apps = pytest.mark.skipif(not COPIA_AZURE_APPS.exists(), reason="azure-apps no esta en esta maquina")
+
+
+@sin_azure_apps
+@pytest.mark.parametrize("principio", ["**Desde F-064**", "- Desde **F-064**"])
+def test_f064_r68_la_copia_de_azure_apps_lleva_los_mismos_parrafos(principio):
+    """`azure-apps/postventa_incidencias.md` es copia de `INTEGRACION.md` (su fuente): sin divergir."""
+    copia = _parrafo_que_empieza(COPIA_AZURE_APPS.read_text(encoding="utf-8"), principio)
+    assert copia is not None, f"la copia no tiene un solo párrafo «{principio}…»"
+    assert copia == _parrafo_que_empieza(INTEGRACION.read_text(encoding="utf-8"), principio)

@@ -480,7 +480,12 @@ def test_f065_r30_la_fila_del_ensayo_dice_la_guarda():
 
 def test_f065_r30_la_seccion_ocho_dice_lo_que_falta_por_publicar():
     """Desde el Bloque A7 (2026-10-31): desplegada y verificada en solo
-    lectura; lo que falta es el ensayo T-A18 y las páginas de F-064 y F-040."""
+    lectura; lo que falta es el ensayo T-A18 y las páginas de F-064 y F-040.
+
+    **Enmienda del 2026-11-26 (F-064 T5, R68).** La página de F-064 ya existe:
+    el panel de Sigrid de `bandeja.html` (`js/sigrid_bandeja.js`). La fila deja
+    de decir «la página de F-064, todavía no» y lo dice; lo demás sigue igual.
+    No se quita ninguna aserción: se añaden las tres últimas."""
     ausencias = _integracion("### Qué NO está desplegado, y hay que decirlo antes de enseñarlo")
     fila = _normal(_fila(ausencias, "| Las reclamaciones de Sigrid en la revisión |"))
 
@@ -488,6 +493,10 @@ def test_f065_r30_la_seccion_ocho_dice_lo_que_falta_por_publicar():
         assert texto in fila, f"la fila de F-065 no dice «{texto}»"
     assert "Pendiente de publicar" not in fila
     assert "existen en su rama" not in fila
+    # 2026-11-26 (F-064 T5): la página de F-064 ya no es futuro.
+    assert "todavía no" not in fila, "la fila aún dice que la página de F-064 no existe"
+    for texto in ("bandeja.html", "js/sigrid_bandeja.js"):
+        assert texto in fila, f"la fila de F-065 no dice «{texto}»"
 
 
 def test_f065_a7_la_seccion_de_arquitectura_dice_que_esta_desplegada():

@@ -1278,6 +1278,47 @@ la maqueta no pueden hablar con el backend. Diseño:
   bandeja de revisión», `bandeja.html?obra=<obra>`, misma pestaña); su
   bandeja sigue siendo de solo lectura.
 
+### El panel de Sigrid (F-064)
+
+**Añadido el 2026-11-26 por F-064 (Bloques B1 y B2); pendiente de publicar
+con el Bloque B4 (`-SoloFront`).** La cara de `GET /api/revision/sigrid`
+(F-065) en `bandeja.html`: cuántas reclamaciones tiene ya Sigrid de la obra,
+qué incidencias de la bandeja chocan con ellas, y un segundo clic antes de
+aprobar una que choca. Solo lee: ninguna ruta nueva, ninguna escritura.
+Diseño: `specs/F-064-bandeja-con-sigrid/`.
+
+- **El módulo.** `js/sigrid_bandeja.js`: funciones puras arriba (presentar la
+  respuesta, los filtros en memoria, las líneas de hallazgo con los textos de
+  criterio de `js/volcado.js`, el segundo clic, la ficha) y, abajo,
+  `SigridBandeja.conPanel(app, {api})`, que `appRevision()` compone sobre
+  `Volcado.conPanel`. Su estado vive bajo **una** clave, `sigrid`, aparte de
+  `volcado` (F-040), que sigue sin guardar la `ficha`. Lee con
+  `api.revisionSigrid` de `js/api.js` (la de F-040), **una vez y sin
+  reintento**: «Volver a mirar Sigrid» es el reintento.
+- **Los dos enganches de `js/revision.js`** (el mismo estilo que
+  `volcadoAlCargar`: `typeof this.x === "function"`, y sin el módulo la página
+  es la de F-040): en `cargar()`, `this.sigridAlCargar(obra)` **antes** de
+  `await api.revision(…)` y **sin `await`**, para que la lectura de Sigrid no
+  retrase la bandeja (R50); solo relee si la obra es otra (R52). En
+  `aprobar(id)`, `this.sigridAntesDeAprobar(id)` antes de `actuar`: con un
+  conflicto, el primer clic solo arma el pendiente y el segundo pasa (R58).
+  `cuerpoDeAccion` no cambia: el segundo clic manda el cuerpo de siempre.
+- **Los cuatro envoltorios de `conPanel`.** Además de los dos enganches,
+  `conPanel` **envuelve** cuatro métodos que no son suyos, sin cambiar lo que
+  hacen: `abrirDetalle` y `cerrarDetalle` (de F-038) anulan el primer clic de
+  R58 al abrir otra fila o al cerrar; `actuar` (de F-038) pone la marca «Los
+  conflictos pueden haber cambiado» de R59 cuando la acción se acepta y la fila
+  se sustituye sin recargar; y `volcadoReleer` (de F-040), la misma marca tras
+  un volcado o un ensayo con `idempotente` (R-1 (a)). «Registrar» no pasa por
+  ahí y no la toca. **Este acoplamiento es por nombre**: si F-038 o F-040
+  renombran uno de esos cuatro métodos, el envoltorio deja de engancharse sin
+  dar error. Lo cazan los tests de R58 y R59 de
+  `tests_js/sigrid_bandeja.test.js`, que montan el componente de verdad.
+- **Datos personales.** La `ficha` de cada reclamación (F-065 R33) solo vive
+  en la memoria de la página: no va a la consola, ni al almacenamiento del
+  navegador, ni a la URL, ni a `innerHTML` (se pinta con `x-text`; la página
+  no tiene ningún `x-html`), y desplegarla no pide nada al servidor.
+
 ## Normalizar las ubicaciones (F-060)
 
 **Añadida el 2026-10-13 por F-060; desplegada el 2026-10-13 y verificada en el entorno el 2026-10-14.**
@@ -1668,7 +1709,8 @@ no añade ninguna ruta ni toca el backend.
 /api/revision/sigrid?obra=` lee de Sigrid **todas** las reclamaciones de la obra,
 de cualquier estado y fecha, y las cruza con la bandeja. Solo lee: ninguna
 tabla, ninguna variable, ninguna escritura, ninguna caché. Es el **tramo A**: la
-página es **F-064** y el botón «Registrar», **F-040**. Qué consume y qué
+página es **F-064** (el panel de Sigrid de `bandeja.html`, «El panel de Sigrid
+(F-064)», arriba) y el botón «Registrar», **F-040**. Qué consume y qué
 expone, en `docs/INTEGRACION.md` (§1, §4, §6, §7, §8 y §9); el diseño, en
 `specs/F-065-revision-sigrid-backend/`.
 

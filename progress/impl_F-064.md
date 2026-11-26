@@ -147,3 +147,72 @@ dos viene de este bloque: el diff `a7130b3..1f47041` solo toca 3 ficheros del fr
 - En verde: `[OK] servicio front: pytest en verde` (922 passed, 7 skipped), `PUERTA COBERTURA: N/A (F-064 no cambia
   líneas Python de producción frente a dev)`, `PUERTA TAMAÑO … impl 134/220`, `PUERTA CARRIL: N/A (critico)`,
   `CAPA E2E: N/A`, la rama correcta y `features.json` válido.
+
+## Bloque B2 (T3, T4) · 2026-11-26
+
+Commits: `5524ae4` T3 (tests RED, T3 `[x]`) y `4a77668` T4 (`conPanel`, enganches, `bandeja.html`, guardas, T4 `[x]`).
+
+**Ficheros.** Crear `tests/test_f064_front.py` (25 tests). Modificar `tests_js/sigrid_bandeja.test.js` (+48), `js/sigrid_bandeja.js`
+(`conPanel`, `estadoSigrid`), `js/revision.js` (solo los dos enganches de `design.md` §1 y la composición en `appRevision()`;
+`cuerpoDeAccion` sin tocar), `bandeja.html`, y `tests/test_f040_front.py` y `tests/test_f038_front.py` (solo para meter el módulo
+en sus guardas). Todo en LF. `js/api.js`, `js/volcado.js`, `revision.test.js` y `volcado.test.js` no se tocan. No hay `?v=` que
+subir: en el front solo lo llevan las hojas CSS, y ninguna ha cambiado.
+
+### Decisiones (para la review)
+
+1. **La página funciona sin el módulo.** `revision.test.js` y `volcado.test.js` recorren todo `bandeja.html` con componentes
+   sin el panel (`design.md` §1: sus tests no cambian). Por eso todo lo de Sigrid va bajo `x-if="typeof sigrid === 'object' …"`,
+   y el texto de «Aprobar» sale de `typeof sigridTextoAprobar === 'function' ? … : 'Aprobar'`. Un test lo fija.
+2. **`conPanel` envuelve cuatro métodos** sin tocar `revision.js` ni `volcado.js`:
+   - `abrirDetalle` y `cerrarDetalle` anulan el primer clic. Comparando solo `donde`, cerrar y reabrir la misma fila no lo anulaba.
+   - `actuar` marca R59 si la fila se sustituyó sin recarga. Una acción rechazada, o un 409 que recarga, no marca.
+   - `volcadoReleer` marca R59: es lo que llaman el volcado y el ensayo con `idempotente` (R-1 (a)). «Registrar» no pasa por él.
+3. **C-B1-1:** `sigridAlCargar` borra `aprobarPendiente` en cada carga, también con la misma obra.
+   **C-B1-2:** el estilo de líneas y pares sale de `esConflicto`; un `ya_en_sigrid` que llega como aviso se pinta como conflicto.
+4. **Carreras.** Un contador descarta la respuesta tardía de la obra anterior. Con una lectura en vuelo, «Volver a mirar
+   Sigrid» está deshabilitado y no hace nada. La carga sin `await` nunca lanza.
+5. **La unidad** se pinta con `sigridUnidad(r)`, con el catálogo del momento, porque Sigrid puede responder antes que la bandeja.
+6. **Datos.** Del error solo se guarda `{codigo, http, tipo}`. Los filtros de texto van con `autocomplete="off"` (R62).
+7. **Textos propios**, porque la spec no da el literal: el aviso de R59 («Los conflictos pueden haber cambiado desde que se
+   miró Sigrid…»), la nota de tarjeta sin Sigrid y la caja del primer clic, junto a «Aprobar».
+
+**Desviación:** T4 solo nombra `test_f040_front.py`, pero `test_f038_front.py` fija la lista exacta de scripts y la lista
+blanca de `x-model`. Le he puesto dos enmiendas fechadas, como hizo F-040 en su T2: el script y los 12 `sigrid.filtros.<clave>`,
+uno a uno. Ninguna aserción se relaja.
+
+### Traza de la fase RED (T3)
+
+Lanzado desde `services/postventa-front`, sobre `97f79bb` y con solo los tests nuevos: `node --test "tests_js/*.test.js"`
+
+```
+ℹ tests 1263
+ℹ pass 1215
+ℹ fail 48
+  TypeError: SigridBandeja.conPanel is not a function        (×46)
+✖ f064 R63: js/sigrid_bandeja.js trae el panel, conPanel …  AssertionError: + 'undefined' - 'function'
+✖ f064 R63: sin el panel de Sigrid … se evalúa igual sin error  AssertionError: + undefined - 'Aprobar'
+```
+
+`python -m pytest tests/test_f064_front.py -q` da **15 failed, 10 passed**. Fallan porque faltan el script, `#sigrid`, el
+selector, las vistas, los filtros, la ficha y los enganches (`assert 0 == 1` en `this.sigridAlCargar(`). Los 10 que pasan
+son guardas que ya se cumplían: la cabecera, los datos reales, R62/R65 sobre el módulo puro, solo `api.revisionSigrid`,
+ningún `x-html` y dos controles.
+### Resultado real tras T4
+
+- `node --test "tests_js/*.test.js"`: **1263 pass, 0 fail** (10,6 s); `sigrid_bandeja.test.js`, 119/119.
+- `pytest` de `test_f064_front`, `test_f040_front`, `test_f038_front`, `test_f035_paginas` y `test_f035_portal`: **647 passed,
+  7 skipped**. Desde la raíz, `tests/test_f035_placeholders_vivos.py`: **19 passed**. Suite entera del front: **948 passed, 7 skipped**.
+
+### Evidencias (Bloque B2)
+
+| Evidencia | Valor |
+|---|---|
+| Tests ejecutados | 1263 de `node --test` (119 de F-064) y 948 de pytest del front (25 de F-064), en verde |
+| Cobertura de líneas cambiadas | N/A: ningún `.py` de producción (front JS) |
+| Mutación | Pendiente de T6 (a mano, por familias) |
+| Tiempo de la suite JS | 10,6 s |
+| Capa e2e | No aplica en este bloque |
+
+### Salida de `init.sh` (B2)
+
+`bash harness/init.sh` tal cual sobre `4a77668`: **1 comprobación en rojo, la conocida ajena**: `tests/test_f059_ejecucion.py::test_f059_r9_timeout_mata_el_arbol_y_no_es_rojo` (`FileNotFoundError … nieto.pid`; raíz `1 failed, 1261 passed`), sin tocar. En verde: api (1604), front (948), `PUERTA COBERTURA` N/A, `PUERTA TAMAÑO` (impl 219/220), `PUERTA CARRIL` N/A, `CAPA E2E` N/A.

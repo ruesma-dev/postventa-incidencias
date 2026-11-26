@@ -10,7 +10,7 @@
 //   respuesta, filtrar en memoria (R55), componer las líneas de hallazgo
 //   (R56), el texto del panel (R51), la doble confirmación (R58), paginar, los
 //   pares de «Conflictos» (R57) y la ficha (R60).
-// - **El panel en el componente** (`conPanel`, Bloque B2): su estado vivirá
+// - **El panel en el componente** (`conPanel`, Bloque B2): su estado vive
 //   bajo UNA clave, `sigrid`, del único `x-data="appRevision()"`, aparte de
 //   `volcado` (R61).
 //
@@ -30,6 +30,9 @@
   const VolcadoModulo =
     (typeof window !== "undefined" && window.Volcado) ||
     (typeof require !== "undefined" ? require("./volcado.js") : null);
+  const RevisionModulo =
+    (typeof window !== "undefined" && window.Revision) ||
+    (typeof require !== "undefined" ? require("./revision.js") : null);
 
   function propio(tabla, clave) {
     return (
@@ -715,6 +718,398 @@
     });
   }
 
+  // --- El panel en el componente (R50-R61, Bloque B2) ---------------------------------------------
+
+  const VISTAS = ["bandeja", "sigrid", "conflictos"];
+  const SEVERIDADES = ["conflicto", "aviso", "todos"];
+
+  const TEXTO_PUEDEN_HABER_CAMBIADO =
+    "Los conflictos pueden haber cambiado desde que se miró Sigrid. «Volver a mirar Sigrid» los actualiza.";
+  const TEXTO_TARJETA_SIN_MIRAR = "No se han podido mirar los conflictos con Sigrid: «Aprobar» funciona como siempre.";
+  const TEXTO_APROBAR = "Aprobar";
+  const TEXTO_APROBAR_A_PESAR = "Aprobar a pesar del conflicto";
+
+  /** El estado del panel de una obra: todo vacío (R61: otra obra, nada de la anterior). */
+  function estadoSigrid(obra) {
+    return {
+      obra: obra,
+      estado: "sin_leer",
+      error: null,
+      presentado: null,
+      leidoA: "",
+      puedenHaberCambiado: false,
+      vista: "bandeja",
+      filtros: filtrosVacios(),
+      paginas: 1,
+      severidad: "conflicto",
+      fichaAbierta: null,
+      aprobarPendiente: null,
+    };
+  }
+
+  /** «10:42» de un instante UTC, en hora de Madrid (la de `Revision.fechaDeMadrid`). */
+  function horaDeLectura(iso) {
+    const fecha = RevisionModulo && typeof RevisionModulo.fechaDeMadrid === "function" ? RevisionModulo.fechaDeMadrid(iso) : "";
+    const partes = fecha.split(" ");
+    return partes.length === 2 ? partes[1] : "";
+  }
+
+  /** Lo del error que el panel necesita para su texto; ni el mensaje ni el cuerpo del servicio. */
+  function errorDelPanel(error) {
+    const e = error || {};
+    return {
+      codigo: typeof e.codigo === "string" ? e.codigo : null,
+      http: typeof e.http === "number" ? e.http : null,
+      tipo: typeof e.tipo === "string" ? e.tipo : null,
+    };
+  }
+
+  /** Las opciones de un filtro de código (unidad, oficio, tipo) sacadas de lo leído, sin repetir. */
+  function opcionesDe(lista, campo, texto) {
+    const vistas = {};
+    const opciones = [];
+    lista.forEach(function (r) {
+      const codigo = r[campo];
+      if (typeof codigo === "string" && codigo && !propio(vistas, codigo)) {
+        vistas[codigo] = true;
+        const nombre = texto(r);
+        opciones.push({ codigo: codigo, texto: nombre && nombre !== codigo ? codigo + " · " + nombre : codigo });
+      }
+    });
+    return opciones.sort(function (a, b) {
+      return a.codigo < b.codigo ? -1 : a.codigo > b.codigo ? 1 : 0;
+    });
+  }
+
+  /**
+   * Mezcla el panel en el componente `app` (`appRevision`, con el de volcado
+   * ya compuesto): el estado bajo **una** clave, `sigrid` (R61), y sus métodos,
+   * para que `this` sea el proxy de Alpine. `js/revision.js` solo lo avisa en
+   * dos sitios (`sigridAlCargar`, `sigridAntesDeAprobar`, `design.md` §1).
+   *
+   * Además envuelve, sin cambiar lo que hacen, cuatro métodos que ya existen:
+   * `abrirDetalle` y `cerrarDetalle` (otra fila o cerrar el detalle anulan el
+   * primer clic, R58), `actuar` (una acción aceptada marca R59) y
+   * `volcadoReleer` de F-040 (tras un volcado o un ensayo con `idempotente`,
+   * la misma marca, R-1 (a)). «Registrar» no pasa por ninguno.
+   *
+   * En el cierre solo hay dos contadores (las cargas y las lecturas), para
+   * saber si una respuesta es todavía la que se espera; ningún dato.
+   */
+  function conPanel(app, dependencias) {
+    const api = dependencias.api;
+    let lecturas = 0;
+    let cargas = 0;
+
+    const abrirDetalleOriginal = app.abrirDetalle;
+    const cerrarDetalleOriginal = app.cerrarDetalle;
+    const actuarOriginal = app.actuar;
+    const volcadoReleerOriginal = app.volcadoReleer;
+
+    const metodos = {
+      sigrid: estadoSigrid(""),
+
+      /**
+       * R50, R52 · el enganche de `cargar()`, sin `await` y antes de pedir la
+       * bandeja. Toda carga anula el primer clic de «Aprobar» (C-B1-1); solo
+       * otra obra vacía el panel y lee Sigrid. Nunca lanza.
+       */
+      async sigridAlCargar(obra) {
+        cargas += 1;
+        const nueva = String(obra || "").trim();
+        this.sigrid.aprobarPendiente = null;
+        if (!nueva || nueva === this.sigrid.obra) {
+          return;
+        }
+        this.sigrid = estadoSigrid(nueva);
+        await this.sigridLeer();
+      },
+
+      /** R50, R64 · una lectura con `api.revisionSigrid`, sin reintento; una respuesta que ya no toca, se tira. */
+      async sigridLeer() {
+        lecturas += 1;
+        const mia = lecturas;
+        const obra = this.sigrid.obra;
+        this.sigrid.estado = "leyendo";
+        this.sigrid.error = null;
+        this.sigrid.puedenHaberCambiado = false;
+        this.sigrid.aprobarPendiente = null;
+        const leido = await leerSigrid(api, obra, this.catalogo);
+        if (mia !== lecturas || this.sigrid.obra !== obra) {
+          return;
+        }
+        this.sigrid.presentado = leido.presentado;
+        this.sigrid.error = leido.error ? errorDelPanel(leido.error) : null;
+        this.sigrid.leidoA = leido.presentado ? horaDeLectura(leido.presentado.leidoAt) : "";
+        this.sigrid.aprobarPendiente = null;
+        this.sigrid.estado = leido.estado;
+      },
+
+      /** R51, R52 · «Volver a mirar Sigrid»: el reintento, siempre de una persona. */
+      async sigridReleer() {
+        if (!this.sigrid.obra || this.sigrid.estado === "leyendo") {
+          return;
+        }
+        await this.sigridLeer();
+      },
+
+      sigridTextoPanel() {
+        return textoDelPanel(this.sigrid.estado, this.sigrid.error);
+      },
+
+      /** R53 · las líneas del panel con Sigrid leído; sin leer, ninguna. */
+      sigridResumen() {
+        const p = this.sigrid.estado === "leido" ? this.sigrid.presentado : null;
+        if (!p) {
+          return [];
+        }
+        const c = p.cuentas;
+        const estados = Object.keys(c.porEstado || {})
+          .filter(function (estado) {
+            return c.porEstado[estado] > 0;
+          })
+          .map(function (estado) {
+            return estado + " " + c.porEstado[estado];
+          });
+        return [
+          c.reclamaciones + " reclamaciones de la obra en Sigrid" + (estados.length ? " (" + estados.join(" · ") + ")" : ""),
+          c.conConflicto + " incidencias de la bandeja chocan con Sigrid · " + c.conAviso + " con avisos",
+          this.sigrid.leidoA ? "Leído a las " + this.sigrid.leidoA : "Leído",
+        ];
+      },
+
+      /** R59 · la marca, sin releer. */
+      sigridAvisoCambio() {
+        return this.sigrid.puedenHaberCambiado ? TEXTO_PUEDEN_HABER_CAMBIADO : "";
+      },
+
+      /** R53 · cambiar de vista; el primer clic de «Aprobar» se anula (R58). */
+      sigridVer(vista) {
+        if (VISTAS.indexOf(vista) === -1) {
+          return;
+        }
+        if (vista !== this.sigrid.vista) {
+          this.sigrid.aprobarPendiente = null;
+        }
+        this.sigrid.vista = vista;
+      },
+
+      /** R53 · «Bandeja», «Ya en Sigrid (N)», «Conflictos (N)», con N de la respuesta. */
+      sigridTextoVista(vista) {
+        const p = this.sigrid.estado === "leido" ? this.sigrid.presentado : null;
+        if (vista === "sigrid") {
+          return "Ya en Sigrid" + (p ? " (" + p.cuentas.reclamaciones + ")" : "");
+        }
+        if (vista === "conflictos") {
+          return "Conflictos" + (p ? " (" + p.cuentas.conConflicto + ")" : "");
+        }
+        return "Bandeja";
+      },
+
+      sigridLeido() {
+        return this.sigrid.estado === "leido" && Boolean(this.sigrid.presentado);
+      },
+
+      /** R55 · lo leído que pasa los filtros, en memoria. */
+      sigridFiltradas() {
+        const p = this.sigrid.presentado;
+        return p ? filtrarReclamaciones(p.reclamaciones, this.sigrid.filtros) : [];
+      },
+
+      /** R54 · lo que se pinta: de 100 en 100. */
+      sigridVisibles() {
+        return paginaDeSigrid(this.sigridFiltradas(), this.sigrid.paginas).visibles;
+      },
+
+      sigridHayMas() {
+        return paginaDeSigrid(this.sigridFiltradas(), this.sigrid.paginas).hayMas;
+      },
+
+      /** R55 · «N de M». */
+      sigridNDeM() {
+        const p = this.sigrid.presentado;
+        return this.sigridFiltradas().length + " de " + (p ? p.reclamaciones.length : 0);
+      },
+
+      sigridVerMas() {
+        this.sigrid.paginas += 1;
+      },
+
+      /** R55 · al cambiar un filtro, otra vez desde la primera página. */
+      sigridAlFiltrar() {
+        this.sigrid.paginas = 1;
+      },
+
+      sigridQuitarFiltros() {
+        this.sigrid.filtros = filtrosVacios();
+        this.sigrid.paginas = 1;
+      },
+
+      /** R55 · las opciones de los filtros de código, de lo leído. */
+      sigridOpciones() {
+        const p = this.sigrid.presentado;
+        const lista = p ? p.reclamaciones : [];
+        const catalogo = this.catalogo;
+        return {
+          estados: Object.keys(ETIQUETA_ESTADO).map(function (codigo) {
+            return { codigo: codigo, texto: ETIQUETA_ESTADO[codigo] };
+          }),
+          unidades: opcionesDe(lista, "unidad_codigo", function (r) {
+            return VolcadoModulo.nombreDeUnidad(catalogo, r.unidad_codigo);
+          }),
+          oficios: opcionesDe(lista, "oficio_codigo", function (r) {
+            return r.oficio_nombre;
+          }),
+          tipos: opcionesDe(lista, "tipo_codigo", function (r) {
+            return r.tipo_nombre;
+          }),
+        };
+      },
+
+      /** R54 · el nombre de la unidad con el catálogo de AHORA (Sigrid puede llegar antes que la bandeja). */
+      sigridUnidad(r) {
+        return r && r.unidad_codigo ? VolcadoModulo.nombreDeUnidad(this.catalogo, r.unidad_codigo) : "";
+      },
+
+      /** R57 · conflictos, avisos o todos. */
+      sigridSeveridad(severidad) {
+        if (SEVERIDADES.indexOf(severidad) !== -1) {
+          this.sigrid.severidad = severidad;
+        }
+      },
+
+      /** R57 · los pares de «Conflictos», con «Ir a la incidencia» solo si está cargada. */
+      sigridPares() {
+        const cargadas = (this.incidencias || []).map(function (i) {
+          return i.incidencia_id;
+        });
+        return paresDeConflicto(this.sigrid.presentado, cargadas, this.sigrid.severidad).map(function (par) {
+          return Object.assign({}, par, { conflicto: esConflicto(par) });
+        });
+      },
+
+      /** R57 · «Ir a la incidencia»: a la bandeja, con su detalle abierto (solo lee su historial). */
+      async sigridIrA(incidenciaId) {
+        if (!this.filaDe(incidenciaId)) {
+          return;
+        }
+        this.sigridVer("bandeja");
+        await this.abrirDetalle(incidenciaId);
+      },
+
+      /** R60 · desplegar o plegar la ficha: lo que ya está en memoria, sin pedir nada. */
+      sigridAbrirFicha(cod) {
+        this.sigrid.fichaAbierta = this.sigrid.fichaAbierta === cod ? null : cod;
+      },
+
+      sigridFichaAbierta(cod) {
+        return this.sigrid.fichaAbierta !== null && this.sigrid.fichaAbierta === cod;
+      },
+
+      sigridCamposFicha(r) {
+        return camposDeFicha(r && r.ficha);
+      },
+
+      /** R56 · las líneas de una tarjeta; el estilo de conflicto sale de `esConflicto` (C-B1-2). */
+      sigridLineas(incidenciaId) {
+        if (this.sigrid.estado !== "leido") {
+          return [];
+        }
+        return lineasDeIncidencia(this.sigrid.presentado, incidenciaId).map(function (linea) {
+          return Object.assign({}, linea, { conflicto: esConflicto(linea) });
+        });
+      },
+
+      /** R58 · lo que dice la tarjeta con Sigrid sin leer, leyendo o con error. */
+      sigridNotaDeTarjeta() {
+        if (this.sigrid.estado === "leido") {
+          return "";
+        }
+        return this.sigrid.estado === "leyendo" ? TEXTO_LEYENDO : TEXTO_TARJETA_SIN_MIRAR;
+      },
+
+      /** Los hallazgos de la incidencia si Sigrid está leído; si no, `null` (nada que mirar). */
+      sigridHallazgos(incidenciaId) {
+        return this.sigrid.estado === "leido" ? hallazgosDeIncidencia(this.sigrid.presentado, incidenciaId) : null;
+      },
+
+      /**
+       * R58 · el enganche de `aprobar()`: `true` deja pasar la acción (y
+       * `actuar` compone el `cuerpoDeAccion` de siempre); `false` es el primer
+       * clic sobre una incidencia con conflicto, que solo arma el pendiente.
+       */
+      sigridAntesDeAprobar(incidenciaId) {
+        const donde = { fila: this.abierta, vista: this.sigrid.vista };
+        if (necesitaSegundoClic(incidenciaId, this.sigridHallazgos(incidenciaId), this.sigrid.aprobarPendiente, donde)) {
+          this.sigrid.aprobarPendiente = armarPendiente(incidenciaId, donde);
+          return false;
+        }
+        this.sigrid.aprobarPendiente = null;
+        return true;
+      },
+
+      /** R58 · ¿está armado el primer clic de esta incidencia, aquí y ahora? */
+      sigridPendienteDe(incidenciaId) {
+        const p = this.sigrid.aprobarPendiente;
+        return (
+          Boolean(p) && p.incidencia_id === incidenciaId && p.fila === this.abierta && p.vista === this.sigrid.vista
+        );
+      },
+
+      sigridTextoAprobar(incidenciaId) {
+        return this.sigridPendienteDe(incidenciaId) ? TEXTO_APROBAR_A_PESAR : TEXTO_APROBAR;
+      },
+
+      /** R58 · los conflictos que enseña el primer clic. */
+      sigridConflictosPendientes(incidenciaId) {
+        if (!this.sigridPendienteDe(incidenciaId)) {
+          return [];
+        }
+        return this.sigridLineas(incidenciaId).filter(function (linea) {
+          return linea.conflicto;
+        });
+      },
+
+      /** R58 · abrir otra fila anula el primer clic. */
+      async abrirDetalle(incidenciaId) {
+        if (this.abierta !== incidenciaId) {
+          this.sigrid.aprobarPendiente = null;
+        }
+        return abrirDetalleOriginal.call(this, incidenciaId);
+      },
+
+      /** R58 · cerrar el detalle anula el primer clic. */
+      cerrarDetalle() {
+        this.sigrid.aprobarPendiente = null;
+        return cerrarDetalleOriginal.call(this);
+      },
+
+      /** R59 · una acción aceptada (la fila se sustituye sin recargar) marca el panel; no relee. */
+      async actuar(incidenciaId, accion, extra) {
+        const antes = this.filaDe(incidenciaId);
+        const cargasAntes = cargas;
+        await actuarOriginal.call(this, incidenciaId, accion, extra);
+        const despues = this.filaDe(incidenciaId);
+        if (antes && despues && despues !== antes && cargas === cargasAntes) {
+          this.sigrid.puedenHaberCambiado = true;
+        }
+      },
+    };
+
+    if (typeof volcadoReleerOriginal === "function") {
+      /** R59, R-1 (a) · tras un volcado o un ensayo con `idempotente`: la marca, sin releer Sigrid. */
+      metodos.volcadoReleer = async function () {
+        this.sigrid.puedenHaberCambiado = true;
+        return volcadoReleerOriginal.call(this);
+      };
+    }
+
+    Object.keys(metodos).forEach(function (clave) {
+      app[clave] = metodos[clave];
+    });
+    return app;
+  }
+
   const SigridBandeja = {
     CAMPOS_DE_LA_FICHA: CAMPOS_DE_LA_FICHA,
     TAMANO_PAGINA: TAMANO_PAGINA,
@@ -735,6 +1130,8 @@
     paginaDeSigrid: paginaDeSigrid,
     paresDeConflicto: paresDeConflicto,
     camposDeFicha: camposDeFicha,
+    estadoSigrid: estadoSigrid,
+    conPanel: conPanel,
   };
 
   if (typeof window !== "undefined") {

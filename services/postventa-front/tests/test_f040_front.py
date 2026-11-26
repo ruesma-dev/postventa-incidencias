@@ -35,13 +35,16 @@ from test_f036_front import datos_reales, problemas_de_carga
 
 BANDEJA = RAIZ_FRONT / "bandeja.html"
 VOLCADO_JS = RAIZ_FRONT / "js" / "volcado.js"
+#: F-064 T4 · el panel de Sigrid entra en las guardas de consola, almacenamiento y rutas (R62, R65 de F-064).
+SIGRID_JS = RAIZ_FRONT / "js" / "sigrid_bandeja.js"
 REVISION_JS = RAIZ_FRONT / "js" / "revision.js"
 API_JS = RAIZ_FRONT / "js" / "api.js"
 README = RAIZ_FRONT / "README.md"
 ARCHITECTURE = RAIZ_FRONT.parents[1] / "docs" / "ARCHITECTURE.md"
 
 #: Los scripts propios de la página, en orden de dependencia: el panel, detrás de la bandeja.
-SCRIPTS_CON_EL_PANEL = ["js/config.js", "js/traza.js", "js/api.js", "js/revision.js", "js/volcado.js"]
+#: (F-064 T4: y el panel de Sigrid, detrás del de volcado.)
+SCRIPTS_CON_EL_PANEL = ["js/config.js", "js/traza.js", "js/api.js", "js/revision.js", "js/volcado.js", "js/sigrid_bandeja.js"]
 
 #: Los métodos del componente que salen a la red desde el panel, cada uno desde su botón.
 METODOS_DE_CLIC = ("registrar", "ensayar", "pedirVolcado", "volcar")
@@ -331,7 +334,7 @@ def test_f040_r52_control_un_confirmado_de_mas_salta():
 # --- R55 · Ni consola ni almacenamiento; la guarda, una ----------------------------------------
 
 
-@pytest.mark.parametrize("ruta", [VOLCADO_JS, BANDEJA], ids=["volcado.js", "bandeja.html"])
+@pytest.mark.parametrize("ruta", [VOLCADO_JS, BANDEJA, SIGRID_JS], ids=["volcado.js", "bandeja.html", "sigrid_bandeja.js"])
 def test_f040_r55_ni_consola_ni_almacenamiento(ruta):
     texto = ruta.read_text(encoding="utf-8")
     codigo = _sin_comentarios(_sin_comentarios_html(texto)) if ruta.suffix == ".html" else _sin_comentarios(texto)
@@ -361,7 +364,7 @@ def test_f040_r55_la_guarda_de_salida_es_una_y_pregunta_tambien_por_el_volcado()
 
 
 def test_f040_r60_el_panel_no_habla_con_nadie_por_su_cuenta():
-    for ruta in (BANDEJA, VOLCADO_JS):
+    for ruta in (BANDEJA, VOLCADO_JS, SIGRID_JS):
         codigo = _sin_comentarios(_sin_comentarios_html(ruta.read_text(encoding="utf-8")))
         for prohibido in ("/api/", "/.auth/", "fetch(", "XMLHttpRequest", "sendBeacon", "sharepoint", "WebSocket"):
             assert prohibido.lower() not in codigo.lower(), f"{ruta.name} nombra {prohibido}"

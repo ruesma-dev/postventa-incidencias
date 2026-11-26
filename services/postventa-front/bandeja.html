@@ -187,6 +187,34 @@
         </section>
       </template>
 
+      <!-- F-064 · El panel de Sigrid (R50–R53, R59) ──────────────────────
+           Dentro del ÚNICO x-data de la página (appRevision, F-035 R70): su
+           estado vive en `sigrid` y sus métodos los añade js/sigrid_bandeja.js
+           (SigridBandeja.conPanel). Solo LEE: al cargar la obra pide las
+           reclamaciones de Sigrid a la vez que la bandeja, sin esperarlas ni
+           reintentar; «Volver a mirar Sigrid» es el reintento. Sin el módulo,
+           el x-if no pinta nada y la página es la de F-040. Todo lo de Sigrid
+           se pinta como texto, nunca como HTML (R66). -->
+      <template x-if="typeof sigrid === 'object' && sigrid !== null">
+        <section id="sigrid" x-show="sigrid.obra" class="rs-panel">
+          <h2 class="rs-rotulo">Sigrid</h2>
+          <p class="mt-2 rs-nota">Las reclamaciones que ya hay en Sigrid de esta obra y si chocan con lo importado. Aquí solo se mira: no se escribe nada en Sigrid.</p>
+          <p x-show="sigrid.estado === 'error'" class="mt-3 rs-aviso rs-aviso--error" x-text="sigridTextoPanel()"></p>
+          <p x-show="sigrid.estado === 'leyendo' || sigrid.estado === 'sin_leer'" class="mt-3 rs-nota" x-text="sigridTextoPanel()"></p>
+          <ul x-show="sigridLeido()" class="mt-3 space-y-1 rs-texto">
+            <template x-for="(linea, n) in sigridResumen()" :key="n">
+              <li x-text="linea"></li>
+            </template>
+          </ul>
+          <p x-show="sigridAvisoCambio()" class="mt-3 rs-aviso rs-aviso--atencion" x-text="sigridAvisoCambio()"></p>
+          <div class="mt-3">
+            <button type="button" @click="sigridReleer()" :disabled="sigrid.estado === 'leyendo' || !sigrid.obra"
+                    class="rs-btn rs-btn--secundario rs-btn--compacto">Volver a mirar Sigrid</button>
+          </div>
+        </section>
+      </template>
+      <!-- FIN F-064 · El panel de Sigrid -->
+
       <!-- ── F-040 · El panel de volcado a Sigrid (R50–R62) ─────────────────
            Dentro del ÚNICO x-data de la página (appRevision, F-035 R70): su
            estado vive en `volcado` y sus métodos los añade js/volcado.js
@@ -491,6 +519,23 @@
            no cumpla el filtro: el filtro se aplica al volver a cargar. -->
       <section x-show="consulta" class="rs-panel">
         <h2 class="rs-rotulo">Incidencias</h2>
+        <!-- F-064 R53 · Qué se ve: la bandeja de F-038 (por omisión), lo que
+             ya está en Sigrid o los conflictos. El selector cambia solo el
+             contenido de esta sección; ninguna vista pide nada (R52). -->
+        <template x-if="typeof sigrid === 'object' && sigrid !== null">
+          <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Qué ver">
+            <button type="button" @click="sigridVer('bandeja')" :aria-pressed="sigrid.vista === 'bandeja'"
+                    :class="sigrid.vista === 'bandeja' ? 'rs-btn--primario' : 'rs-btn--secundario'"
+                    class="rs-btn rs-btn--compacto" x-text="sigridTextoVista('bandeja')">Bandeja</button>
+            <button type="button" @click="sigridVer('sigrid')" :aria-pressed="sigrid.vista === 'sigrid'"
+                    :class="sigrid.vista === 'sigrid' ? 'rs-btn--primario' : 'rs-btn--secundario'"
+                    class="rs-btn rs-btn--compacto" x-text="sigridTextoVista('sigrid')">Ya en Sigrid</button>
+            <button type="button" @click="sigridVer('conflictos')" :aria-pressed="sigrid.vista === 'conflictos'"
+                    :class="sigrid.vista === 'conflictos' ? 'rs-btn--primario' : 'rs-btn--secundario'"
+                    class="rs-btn rs-btn--compacto" x-text="sigridTextoVista('conflictos')">Conflictos</button>
+          </div>
+        </template>
+        <div id="bandeja-lista" x-show="typeof sigrid !== 'object' || sigrid === null || sigrid.vista === 'bandeja'">
         <p x-show="!incidencias.length" class="mt-3 rs-texto">Ninguna incidencia de la obra con estos filtros.</p>
         <ul class="mt-4 space-y-3">
           <template x-for="fila in vista().filas" :key="fila.incidencia_id">
@@ -514,6 +559,15 @@
                   <li class="rs-chip rs-chip--atencion" x-text="motivo"></li>
                 </template>
               </ul>
+              <!-- F-064 R56 · una línea por hallazgo de Sigrid (lineaDeHallazgo),
+                   con el estilo de conflicto o de aviso; solo con Sigrid leído. -->
+              <template x-if="typeof sigrid === 'object' && sigrid !== null">
+                <ul x-show="sigridLineas(fila.incidencia_id).length" class="mt-2 space-y-1">
+                  <template x-for="(linea, n) in sigridLineas(fila.incidencia_id)" :key="n">
+                    <li :class="linea.conflicto ? 'rs-nota rs-nota--atencion' : 'rs-nota'" x-text="(linea.conflicto ? '⚠ ' : '· ') + linea.texto"></li>
+                  </template>
+                </ul>
+              </template>
               <p x-show="fila.revisadoPor" class="mt-1 rs-nota" x-text="fila.revisadoPor"></p>
               <!-- La línea del volcado (R21.1, R21.2), ya compuesta por
                    js/revision.js: en la lista, solo de una volcada o una en
@@ -576,7 +630,8 @@
                     </template>
                     <template x-if="fila.acciones.includes('aprobar')">
                       <button type="button" @click="aprobar(fila.incidencia_id)" :disabled="!fila.aprobable || !puedeActuar()"
-                              class="rs-btn rs-btn--ok rs-btn--compacto">Aprobar</button>
+                              class="rs-btn rs-btn--ok rs-btn--compacto"
+                              x-text="typeof sigridTextoAprobar === 'function' ? sigridTextoAprobar(fila.incidencia_id) : 'Aprobar'">Aprobar</button>
                     </template>
                     <template x-if="fila.acciones.includes('descartar')">
                       <button type="button" @click="pedirDescarte(fila.incidencia_id)" :disabled="!puedeActuar() || confirmandoDescarte === fila.incidencia_id"
@@ -593,6 +648,23 @@
                   <p x-show="fila.acciones.includes('aprobar') && fila.motivos.length"
                      class="rs-nota rs-nota--atencion" x-text="'No se puede aprobar: ' + fila.motivos.join(' · ')"></p>
                   <p x-show="fila.avisoAprobar" class="rs-nota rs-nota--atencion" x-text="fila.avisoAprobar"></p>
+                  <!-- F-064 R58 · con un conflicto, el primer clic de «Aprobar» no
+                       manda nada: enseña aquí los conflictos y el botón pasa a
+                       «Aprobar a pesar del conflicto». Con Sigrid sin mirar,
+                       «Aprobar» es el de F-038 y se dice. -->
+                  <template x-if="typeof sigrid === 'object' && sigrid !== null && fila.acciones.includes('aprobar')">
+                    <div class="space-y-2">
+                      <p x-show="sigridNotaDeTarjeta()" class="rs-nota" x-text="sigridNotaDeTarjeta()"></p>
+                      <div x-show="sigridConflictosPendientes(fila.incidencia_id).length" class="rs-panel rs-panel--atencion">
+                        <p class="rs-texto rs-texto--atencion">Esta incidencia choca con lo que ya hay en Sigrid. Si aun así es correcta, pulsa «Aprobar a pesar del conflicto».</p>
+                        <ul class="mt-2 space-y-1">
+                          <template x-for="(linea, n) in sigridConflictosPendientes(fila.incidencia_id)" :key="n">
+                            <li class="rs-nota rs-nota--atencion" x-text="'⚠ ' + linea.texto"></li>
+                          </template>
+                        </ul>
+                      </div>
+                    </div>
+                  </template>
 
                   <!-- Descartar pide un segundo clic en el propio panel, con el
                        motivo opcional (R11). -->
@@ -713,6 +785,182 @@
           <button type="button" x-show="siguiente" @click="cargarMas()" :disabled="cargandoMas"
                   class="rs-btn rs-btn--secundario">Cargar más</button>
         </div>
+        </div>
+
+        <!-- F-064 R54, R55, R60 · «Ya en Sigrid»: todas las reclamaciones de
+             la obra, de solo lectura, filtradas y paginadas en el navegador
+             sobre lo ya leído (ningún filtro pide nada). La ficha despliega lo
+             que ya llegó, con el aviso de datos personales. Ningún botón
+             escribe; todo con x-text. -->
+        <template x-if="typeof sigrid === 'object' && sigrid !== null && sigrid.vista === 'sigrid'">
+          <div id="sigrid-reclamaciones" class="mt-4 space-y-4">
+            <p class="rs-nota">Sigrid · solo lectura. Lo que ya hay en Sigrid de esta obra, tal como se leyó: aquí no se cambia nada.</p>
+            <p x-show="!sigridLeido()" class="rs-aviso rs-aviso--atencion" x-text="sigridTextoPanel()"></p>
+            <div class="rs-panel rs-panel--suave">
+              <fieldset>
+                <legend class="rs-campo__etiqueta">Estado</legend>
+                <div class="mt-1 flex flex-wrap gap-3">
+                  <template x-for="opcion in sigridOpciones().estados" :key="opcion.codigo">
+                    <label class="flex items-center gap-1 rs-texto">
+                      <input type="checkbox" :value="opcion.codigo" x-model="sigrid.filtros.estados" @change="sigridAlFiltrar()">
+                      <span x-text="opcion.texto"></span>
+                    </label>
+                  </template>
+                </div>
+              </fieldset>
+              <div class="mt-3 grid gap-3 sm:grid-cols-3">
+                <label class="flex flex-col gap-1">
+                  <span class="rs-campo__etiqueta">Fecha desde</span>
+                  <input type="date" x-model="sigrid.filtros.fechaDesde" @change="sigridAlFiltrar()" class="rs-campo">
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="rs-campo__etiqueta">Fecha hasta</span>
+                  <input type="date" x-model="sigrid.filtros.fechaHasta" @change="sigridAlFiltrar()" class="rs-campo">
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="rs-campo__etiqueta">Unidad</span>
+                  <select x-model="sigrid.filtros.unidad" @change="sigridAlFiltrar()" class="rs-campo">
+                    <option value="">Todas</option>
+                    <template x-for="opcion in sigridOpciones().unidades" :key="opcion.codigo">
+                      <option :value="opcion.codigo" x-text="opcion.texto"></option>
+                    </template>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="rs-campo__etiqueta">Oficio</span>
+                  <select x-model="sigrid.filtros.oficio" @change="sigridAlFiltrar()" class="rs-campo">
+                    <option value="">Todos</option>
+                    <template x-for="opcion in sigridOpciones().oficios" :key="opcion.codigo">
+                      <option :value="opcion.codigo" x-text="opcion.texto"></option>
+                    </template>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="rs-campo__etiqueta">Tipo</span>
+                  <select x-model="sigrid.filtros.tipo" @change="sigridAlFiltrar()" class="rs-campo">
+                    <option value="">Todos</option>
+                    <template x-for="opcion in sigridOpciones().tipos" :key="opcion.codigo">
+                      <option :value="opcion.codigo" x-text="opcion.texto"></option>
+                    </template>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="rs-campo__etiqueta">Persona (propietario, quien reclama o contacto)</span>
+                  <input type="search" autocomplete="off" x-model="sigrid.filtros.persona" @input="sigridAlFiltrar()" class="rs-campo">
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="rs-campo__etiqueta">Teléfono (solo cuentan las cifras)</span>
+                  <input type="search" inputmode="tel" autocomplete="off" x-model="sigrid.filtros.telefono" @input="sigridAlFiltrar()" class="rs-campo">
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="rs-campo__etiqueta">Correo</span>
+                  <input type="search" autocomplete="off" x-model="sigrid.filtros.correo" @input="sigridAlFiltrar()" class="rs-campo">
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="rs-campo__etiqueta">Texto (código, ubicación, descripción, motivo o solución)</span>
+                  <input type="search" autocomplete="off" x-model="sigrid.filtros.texto" @input="sigridAlFiltrar()" class="rs-campo">
+                </label>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center gap-4">
+                <label class="flex items-center gap-1 rs-texto">
+                  <input type="checkbox" x-model="sigrid.filtros.soloVolcadas" @change="sigridAlFiltrar()">
+                  <span>Solo las volcadas desde el portal</span>
+                </label>
+                <label class="flex items-center gap-1 rs-texto">
+                  <input type="checkbox" x-model="sigrid.filtros.soloConHallazgo" @change="sigridAlFiltrar()">
+                  <span>Solo con conflicto o aviso</span>
+                </label>
+                <span class="rs-nota" x-text="sigridNDeM()"></span>
+                <button type="button" @click="sigridQuitarFiltros()" class="rs-btn rs-btn--texto rs-btn--compacto">Quitar filtros</button>
+              </div>
+            </div>
+            <ul class="space-y-3">
+              <template x-for="r in sigridVisibles()" :key="r.cod">
+                <li class="rs-panel rs-panel--suave rs-texto">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <p class="rs-texto--fuerte" x-text="r.cod + ' · ' + (r.descripcion || 'sin descripción')"></p>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="rs-chip rs-chip--neutro">Sigrid · solo lectura</span>
+                      <span class="rs-chip rs-chip--neutro" x-text="r.estadoTexto || 'sin estado'"></span>
+                      <span x-show="r.volcadaDesdePortal" class="rs-chip rs-chip--ok">Volcada desde el portal</span>
+                    </div>
+                  </div>
+                  <p class="mt-1 rs-nota" x-text="(r.fecha || 'sin fecha') + ' · ' + (sigridUnidad(r) || 'sin unidad') + ' · ' + (r.ubicacion || 'sin ubicación')"></p>
+                  <p class="mt-1" x-text="'Oficio: ' + (r.oficio_nombre || r.oficio_codigo || 'sin oficio') + ' · Tipo: ' + (r.tipoTexto || 'sin tipo')"></p>
+                  <p class="mt-1" x-text="'Propietario: ' + (r.ficha.propietario || '—') + ' · Persona que reclama: ' + (r.ficha.reclama_nombre || '—')"></p>
+                  <button type="button" @click="sigridAbrirFicha(r.cod)" class="mt-2 rs-btn rs-btn--texto rs-btn--compacto"
+                          x-text="sigridFichaAbierta(r.cod) ? 'Ocultar la ficha' : 'Ver la ficha'">Ver la ficha</button>
+                  <template x-if="sigridFichaAbierta(r.cod)">
+                    <div class="mt-3 rs-panel">
+                      <p class="rs-aviso rs-aviso--atencion">Datos personales: no los copies fuera de Sigrid.</p>
+                      <dl class="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                        <template x-for="campo in sigridCamposFicha(r)" :key="campo.campo">
+                          <div>
+                            <dt class="rs-campo__etiqueta" x-text="campo.etiqueta"></dt>
+                            <dd x-text="campo.valor"></dd>
+                          </div>
+                        </template>
+                      </dl>
+                    </div>
+                  </template>
+                </li>
+              </template>
+            </ul>
+            <button type="button" x-show="sigridHayMas()" @click="sigridVerMas()" class="rs-btn rs-btn--secundario">Ver más</button>
+          </div>
+        </template>
+
+        <!-- F-064 R57, R60 · «Conflictos»: cada hallazgo con incidencia, la
+             incidencia y su reclamación, de solo lectura; «Ir a la incidencia»
+             solo si está cargada (abre su detalle en «Bandeja»). -->
+        <template x-if="typeof sigrid === 'object' && sigrid !== null && sigrid.vista === 'conflictos'">
+          <div id="sigrid-conflictos" class="mt-4 space-y-4">
+            <p class="rs-nota">Lo importado frente a lo que ya hay en Sigrid · solo lectura.</p>
+            <p x-show="!sigridLeido()" class="rs-aviso rs-aviso--atencion" x-text="sigridTextoPanel()"></p>
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Qué se enseña">
+              <button type="button" @click="sigridSeveridad('conflicto')" :aria-pressed="sigrid.severidad === 'conflicto'"
+                      :class="sigrid.severidad === 'conflicto' ? 'rs-btn--primario' : 'rs-btn--secundario'" class="rs-btn rs-btn--compacto">Conflictos</button>
+              <button type="button" @click="sigridSeveridad('aviso')" :aria-pressed="sigrid.severidad === 'aviso'"
+                      :class="sigrid.severidad === 'aviso' ? 'rs-btn--primario' : 'rs-btn--secundario'" class="rs-btn rs-btn--compacto">Avisos</button>
+              <button type="button" @click="sigridSeveridad('todos')" :aria-pressed="sigrid.severidad === 'todos'"
+                      :class="sigrid.severidad === 'todos' ? 'rs-btn--primario' : 'rs-btn--secundario'" class="rs-btn rs-btn--compacto">Todos</button>
+            </div>
+            <p x-show="sigridLeido() && !sigridPares().length" class="rs-texto">Nada que enseñar con este filtro.</p>
+            <ul class="space-y-3">
+              <template x-for="(par, n) in sigridPares()" :key="n">
+                <li class="rs-panel rs-panel--suave rs-texto">
+                  <p :class="par.conflicto ? 'rs-texto--fuerte rs-texto--atencion' : 'rs-texto--fuerte'" x-text="(par.conflicto ? '⚠ ' : '· ') + par.linea.texto"></p>
+                  <p class="mt-1" x-text="'Incidencia: ' + (par.incidencia ? (par.incidencia.descripcion || 'sin descripción') + ' · ' + (par.incidencia.unidad_codigo || 'sin unidad') + ' · ' + (par.incidencia.ubicacion || 'sin ubicación') + ' · ' + (par.incidencia.estado || 'sin estado') : par.incidencia_id)"></p>
+                  <button type="button" x-show="par.cargada" @click="sigridIrA(par.incidencia_id)" class="mt-2 rs-btn rs-btn--secundario rs-btn--compacto">Ir a la incidencia</button>
+                  <p x-show="!par.cargada" class="mt-1 rs-nota" x-text="par.nota"></p>
+                  <ul class="mt-2 space-y-2">
+                    <template x-for="r in par.reclamaciones" :key="r.cod">
+                      <li>
+                        <p x-text="r.cod + ' (' + (r.estadoTexto || 'sin estado') + ') · ' + (r.descripcion || 'sin descripción')"></p>
+                        <p class="rs-nota" x-text="(r.fecha || 'sin fecha') + ' · ' + (sigridUnidad(r) || 'sin unidad') + ' · ' + (r.ubicacion || 'sin ubicación') + ' · Propietario: ' + (r.ficha.propietario || '—')"></p>
+                        <button type="button" @click="sigridAbrirFicha(r.cod)" class="mt-1 rs-btn rs-btn--texto rs-btn--compacto"
+                                x-text="sigridFichaAbierta(r.cod) ? 'Ocultar la ficha' : 'Ver la ficha'">Ver la ficha</button>
+                        <template x-if="sigridFichaAbierta(r.cod)">
+                          <div class="mt-2 rs-panel">
+                            <p class="rs-aviso rs-aviso--atencion">Datos personales: no los copies fuera de Sigrid.</p>
+                            <dl class="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                              <template x-for="campo in sigridCamposFicha(r)" :key="campo.campo">
+                                <div>
+                                  <dt class="rs-campo__etiqueta" x-text="campo.etiqueta"></dt>
+                                  <dd x-text="campo.valor"></dd>
+                                </div>
+                              </template>
+                            </dl>
+                          </div>
+                        </template>
+                      </li>
+                    </template>
+                  </ul>
+                </li>
+              </template>
+            </ul>
+          </div>
+        </template>
       </section>
     </main>
 
@@ -754,5 +1002,6 @@
   <script src="js/api.js"></script>
   <script src="js/revision.js"></script>
   <script src="js/volcado.js"></script>
+  <script src="js/sigrid_bandeja.js"></script>
 </body>
 </html>

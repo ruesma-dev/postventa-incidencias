@@ -29,7 +29,7 @@ Revisión **incremental** desde `0b557a6` (pasada 1 del B3: `c7d3032`, `6972c5c`
 
 **Pasada 1 (`94f73a6`): RECHAZADO**, solo por **C-B3-1**. **Pasada 2: revisión incremental desde `94f73a6`**, solo de
 `f62f213` (C-B3-1; solo toca `progress/`, sin código, tests ni spec). **Veredicto final: APROBADO**, con dos condiciones
-fuera del código: T7 (`init.sh`, del líder) y la **aceptación escrita del humano** de S14, S15 y S16, que aún no consta.
+fuera del código: T7 (`init.sh`, del líder) y la **aceptación escrita del humano** de S14, S15 y S16, dada el 2026-11-27.
 
 **Nivel de rigor:** `critico` (declarado; disparador 3, datos personales). Exige RED con traza, cobertura (N/A con
 motivo: no hay ningún `.py` de producción, solo JS y HTML) y mutación **a mano por familias**, porque `harness.mutacion`
@@ -69,7 +69,7 @@ solo muta Python. Los equivalentes necesitan la aceptación **escrita** del huma
 | T5 (R68), en los cuatro documentos | [x] Los cuatro tienen su subsección, párrafo o fila. En `ARCHITECTURE.md`, «El panel de Sigrid (F-064)» va dentro de F-038 con los **dos enganches** y los **cuatro envoltorios**, y dice que el acoplamiento es «por nombre» (resuelve C-B2-3). La sección de F-065 remite a ella. `azure-apps` `71aab54` toca un solo fichero, va en commit aparte y sin push, y lleva el párrafo y la viñeta idénticos (lo fija un test) |
 | Enmiendas de tests de documentación | [x] `test_f065_documentacion.py`: enmienda fechada, **no quita ninguna aserción** y añade tres (no «todavía no», sí `bandeja.html` y `js/sigrid_bandeja.js`). `test_f064_front.py` gana el R68 con tres controles no ciegos |
 | T6, las familias | [x] 118 mutantes en 9 familias: `js/sigrid_bandeja.js` y los tres enganches de `revision.js` (R01–R06). Cubren todo lo que nombra T6 y van con su test asesino. 12 vivos de la pasada 1 se cerraron con 11 tests nuevos y sin tocar código (`git diff 6972c5c..HEAD -- js` vacío) |
-| Los 3 equivalentes | [x] **Lo son.** El único lector de `aprobarPendiente` es `sigridPendienteDe`, que exige `p.fila === this.abierta`. «Aprobar» solo existe dentro de `x-if="abierta === fila.incidencia_id"`. `cerrarDetalle` deja `abierta = null`, y `cargar()` lo llama siempre antes de `sigridAlCargar`. Ningún otro código escribe `abierta` (solo `revision.js:1268` y `:1279`). Reabrir pasa por el envoltorio de `abrirDetalle`, que anula. Lo he reproducido: vivos, y E14/E15 muertos. **Falta la aceptación escrita del humano** |
+| Los 3 equivalentes | [x] **Lo son.** El único lector de `aprobarPendiente` es `sigridPendienteDe`, que exige `p.fila === this.abierta`. «Aprobar» solo existe dentro de `x-if="abierta === fila.incidencia_id"`. `cerrarDetalle` deja `abierta = null`, y `cargar()` lo llama siempre antes de `sigridAlCargar`. Ningún otro código escribe `abierta` (solo `revision.js:1268` y `:1279`). Reabrir pasa por el envoltorio de `abrirDetalle`, que anula. Lo he reproducido: vivos, y E14/E15 muertos. **Aceptados por escrito por el humano el 2026-11-27** |
 | El árbol, sin mutantes | [x] `git status` vacío; `js/` sin cambios desde `6972c5c` |
 
 ### Checkpoints (feature entera)
@@ -87,7 +87,7 @@ solo muta Python. Los equivalentes necesitan la aceptación **escrita** del huma
   en serie es 1. RM1 [x] (medida sobre `6972c5c`, el mismo código de producción que HEAD). RM2 N/A (la campaña a mano
   no tiene tiempos de la herramienta). RM3 [x]. RM5 [x] (reproduje los tres y no uno). RM6 [x] (no se quitó ninguna
   defensa). RM7 [x] (los órdenes de R50 y R58 los matan R03, reproducido por mí, y R04, R01 y R02, según el informe). **[x] Campaña MANUAL
-  con texto exacto (pasada 2, C-B3-1).** Cero supervivientes salvo aceptación escrita: **pendiente del humano** (S14–S16).
+  con texto exacto (pasada 2, C-B3-1).** Cero supervivientes salvo aceptación escrita: **dada por el humano el 2026-11-27** (S14–S16).
   Capa e2e: N/A (`CAPA E2E: N/A`, sin requisitos `(capa: e2e)`).
 - **C4 ter** — N/A: ninguna ruta sensible declarada tocada (ni `.py`, ni `.ps1`, ni prompts, ni migraciones).
 - **C5** — Pendiente del líder (T7) y de los bloques manuales B4 y B5.

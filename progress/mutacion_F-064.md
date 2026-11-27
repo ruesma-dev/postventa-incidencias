@@ -54,7 +54,7 @@
 | S111 | Ningún test miraba qué claves quedan del error en `sigrid`. | **Sí** (R61: ni el cuerpo ni el mensaje del servicio) | `f064 R61 (T6, S111)` |
 | S18 | `sigridPendienteDe` sin mirar la vista. `sigridVer` ya anula el pendiente al cambiar de vista, pero un test (`la vista cambiada a mano…`) cambia `sigrid.vista` sin pasar por él. | Hueco de prueba | `f064 R58 (T6, S18)`: con la vista cambiada, el botón vuelve a decir «Aprobar» |
 
-## Equivalentes (C-B2-6) · necesitan la aceptación escrita del humano
+## Equivalentes (C-B2-6) · aceptados por escrito por el humano el 2026-11-27
 
 **S14** (quitar la anulación de `cerrarDetalle`), **S15** (quitar la de `sigridAlCargar`) y **S16** (las dos a la vez)
 no cambian ninguna conducta que se pueda observar. Son defensas **redundantes**, y se demuestra así (RM5, con ejecución):
@@ -68,8 +68,9 @@ no cambian ninguna conducta que se pueda observar. Son defensas **redundantes**,
   **E15** = S15 + S14 + S13: muerto (3 tests). Ver la tabla final.
 
 Recomendación: **declararlos equivalentes y conservar las defensas** (RM6). Son baratas, y protegen el R58 si F-038 cambia
-`cerrarDetalle()` o el orden de `cargar()`. **Pendiente: la aceptación escrita del humano** (T6: «ninguno vivo sin
-aceptación escrita»). El implementer no la puede dar. La lleva el líder.
+`cerrarDetalle()` o el orden de `cargar()`. **Aceptados por escrito por el humano el 2026-11-27** («ok a todo», en
+respuesta al resumen final de la PARADA 2, que pedía expresamente aceptar S14, S15 y S16 como equivalentes). Las defensas
+se conservan.
 
 ## Detalle por mutante
 

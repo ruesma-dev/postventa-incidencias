@@ -1,6 +1,11 @@
 <!-- progress/current.md -->
 # Sesión activa
 
+> ## F-064 · OK del humano y merge a `dev` (líder, 2026-11-27)
+> OK de la PARADA 2 y aceptación escrita de S14, S15 y S16 como equivalentes («ok a todo», 2026-11-27; anotada en
+> `progress/mutacion_F-064.md` y `progress/review_F-064.md`). Mergeada en `dev`. Pendiente: T-B4 (el humano sube
+> `dev` y `azure-apps` y publica el front), T-B5 (el líder verifica la 0677 en solo lectura) y el cierre (`done`).
+
 > ## F-064 · `human_review` (líder, 2026-11-26)
 > B1, B2 y B3 hechos por el implementer y APROBADOS (`progress/review_F-064.md`; C-B3-1 resuelto en `f62f213`).
 > T7: `init.sh` en verde sobre `d5be510` (2202 / 1604 / 632). Pendiente del humano: la aceptación escrita de los

@@ -1162,6 +1162,12 @@
         this.cargando = true;
         this.errorCarga = "";
         this.cerrarDetalle();
+        // F-064 R50 · la lectura de Sigrid sale A LA VEZ que la bandeja: sin
+        // `await`, antes de pedirla. El panel (`js/sigrid_bandeja.js`) decide si
+        // lee (solo con otra obra, R52) y nunca lanza; sin él, nada.
+        if (typeof this.sigridAlCargar === "function") {
+          this.sigridAlCargar(consulta.obra);
+        }
         let cargada = false;
         try {
           const respuesta = await api.revision(
@@ -1351,6 +1357,12 @@
       },
 
       async aprobar(incidenciaId) {
+        // F-064 R58 · con un conflicto con Sigrid, el primer clic solo lo enseña
+        // (el panel arma el pendiente); el segundo pasa y `actuar` compone el
+        // cuerpo de siempre. Sin el panel, como siempre.
+        if (typeof this.sigridAntesDeAprobar === "function" && !this.sigridAntesDeAprobar(incidenciaId)) {
+          return;
+        }
         await this.actuar(incidenciaId, "aprobar", {});
       },
 
@@ -1431,7 +1443,10 @@
     // F-040 · el panel de volcado se compone sobre ESTE componente (un solo
     // `x-data` por página, F-035 R70): `js/volcado.js` le añade su estado
     // (`volcado`) y sus métodos. Sin el módulo cargado, la bandeja sigue igual.
-    return window.Volcado ? window.Volcado.conPanel(app, { api: api }) : app;
+    const conVolcado = window.Volcado ? window.Volcado.conPanel(app, { api: api }) : app;
+    // F-064 · el panel de Sigrid, sobre el de volcado (envuelve su
+    // `volcadoReleer`) y bajo su propia clave, `sigrid`. Sin el módulo, igual.
+    return window.SigridBandeja ? window.SigridBandeja.conPanel(conVolcado, { api: api }) : conVolcado;
   }
 
   const Revision = {

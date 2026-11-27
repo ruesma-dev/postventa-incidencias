@@ -1787,6 +1787,12 @@ Consecuencias para quien administre el servidor:
   datos de cliente de las reclamaciones de Sigrid, que solo pasan por la
   memoria de la petición y por la respuesta de `GET /api/revision/sigrid`
   (enmienda de arriba).
+- Desde **F-064**, esos mismos datos de cliente se **enseñan** en
+  `bandeja.html` (el panel de Sigrid: los filtros por persona, teléfono y
+  correo, y la `ficha` de cada reclamación, con el aviso «Datos personales: no
+  los copies fuera de Sigrid»). Solo viven en la **memoria** de la página: no
+  van a la consola, ni al almacenamiento del navegador, ni a la URL, ni a
+  `innerHTML`, y el panel de volcado de F-040 sigue sin guardarlos.
 
 El detalle columna a columna está en `specs/F-005-persistencia/design.md` §6
 y, para las tablas de F-036, en `specs/F-036-importar-excel/design.md` §6.1.
@@ -1910,6 +1916,20 @@ de entorno, ni tablas, ni lecturas de Sigrid, ni SharePoint, y no ofrece
 en la consola ni en el almacenamiento del navegador. Diseño:
 `specs/F-038-bandeja-revision/`; el detalle, en
 `services/postventa-front/README.md`.
+
+**Desde F-064** (2026-11-26; se publica con su Bloque B4, solo el front),
+`bandeja.html` enseña también **las reclamaciones que la obra ya tiene en
+Sigrid** y los conflictos con lo importado: un panel de solo lectura
+(`js/sigrid_bandeja.js`) que, al cargar la obra, pide `GET /api/revision/sigrid`
+(**F-065**, ya documentada abajo) a la vez que la bandeja, una vez y sin
+reintento —«Volver a mirar Sigrid» es el reintento—, con la misma función de
+`js/api.js` que «Registrar» de F-040. Filtra en memoria (estado, fechas,
+unidad, oficio, tipo, persona, teléfono, correo y texto), despliega la `ficha`
+de cada reclamación sin pedir nada y, antes de aprobar una incidencia que
+choca, pide un segundo clic; la acción que manda es la de siempre. **No añade
+nada a lo que exponemos ni a lo que consumimos**: ninguna ruta, ni variable de
+entorno, ni tabla, ni lectura nueva de `sigrid-api`, ni escritura. Diseño:
+`specs/F-064-bandeja-con-sigrid/`.
 
 **Desde F-053** (2026-10-06), dos campos más en dos respuestas, los dos
 **aditivos**: el portal (F-035) los consume de forma tolerante y no se quita
@@ -2075,7 +2095,7 @@ veredicto cruza `postventa.historico_estado` con `postventa.cierres` por
 | Normalizar las ubicaciones | F-060 | **Desplegada** el 2026-10-13 y verificada en el entorno el 2026-10-14 (T26 y T27): la ruta `POST /api/revision/normalizar` existe, la importación normaliza tras registrar filas y el listado deja la línea de tiempos. Lo que aún no está es la velocidad del listado: tras la importación diferida del Bloque 7, la medición M2 (T35) da en caliente p50 5,00 s y máximo 13,21 s, por encima del objetivo (máximo < 10 s, p50 < 3 s); lo que falta, sobre todo las lecturas lentas de `sigrid-api`, va a **F-061** |
 | La revisión de la bandeja | F-056 | **Desplegada** el 2026-10-09 y verificada en el entorno (T19): las rutas `/api/revision`, `/api/revision/historial` y `/api/revision/acciones` y la tabla `postventa.revisiones_bandeja` (la crea el DDL al arrancar) ya existen. Lo que aún no está: la página es **F-038** (`bandeja.html`, en producción); lo aprobado llega a Sigrid con el panel de volcado de **F-040** (en producción) |
 | El volcado a Sigrid | F-059 | **Desplegada el 2026-10-17** (desde `dev` `81049bc`) y **verificada en producción el 2026-10-19** en la obra 0626 (T25 y T26): **un** parte de prueba, autorizado, creado con la ventana abierta y anulado después desde la UI de Sigrid (NO PROCEDE). Las rutas `/api/volcado`, `/api/volcado/ensayo` y `/api/volcado/volcar` y la tabla `postventa.volcados_sigrid` existen en el entorno desplegado. La ventana `VOLCADO_HABILITADO` queda **cerrada** (D-3; cada despliegue la cierra) y se abre para cada volcado con `infra/27_ventana_volcado.ps1`. Se vuelca desde el panel de **F-040** en `bandeja.html` (publicado el 2026-11-02; su primera escritura real, un parte de prueba en la 0626, el 2026-11-24, con la ventana abierta un minuto) |
-| Las reclamaciones de Sigrid en la revisión | F-065 | **Desplegada el 2026-10-31** (desde `dev` `ed590bd`) y **verificada en solo lectura** (T-A11 a T-A17, `tasks.md` Bloque A7): la ruta `GET /api/revision/sigrid` y la guarda del ensayo existen en el entorno desplegado. Falta **T-A18**, un ensayo en la 0626 con la guarda, que espera la autorización expresa del humano. Sin ninguna tabla ni variable. La usa el panel de **F-040** («Registrar», en producción); la página de **F-064**, todavía no |
+| Las reclamaciones de Sigrid en la revisión | F-065 | **Desplegada el 2026-10-31** (desde `dev` `ed590bd`) y **verificada en solo lectura** (T-A11 a T-A17, `tasks.md` Bloque A7): la ruta `GET /api/revision/sigrid` y la guarda del ensayo existen en el entorno desplegado. Falta **T-A18**, un ensayo en la 0626 con la guarda, que espera la autorización expresa del humano. Sin ninguna tabla ni variable. La usa el panel de **F-040** («Registrar», en producción) y, desde **F-064** (2026-11-26), el panel de Sigrid de `bandeja.html` (`js/sigrid_bandeja.js`) al cargar cada obra; esa página se publica con el Bloque B4 de F-064 |
 | El tipo de reclamación de Sigrid | F-072 | **Implementada en su rama y sin desplegar**: hasta su despliegue, la plantilla ofrece `primero` y `segundo` del YAML, la bandeja no tiene `tipo_reclamacion` y el volcado manda siempre `0002`. El despliegue aplica el primer `ALTER TABLE` (§2) |
 
 > **Precisión del 2026-09-24 (F-013).** La fila de la mudanza sigue siendo

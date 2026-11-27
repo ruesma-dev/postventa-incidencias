@@ -1,0 +1,3454 @@
+{
+ "$doc": "F-064 T6 · catálogo exacto de la mutación a mano (C-B3-1). Líneas contadas en 6972c5c. Cada sustitución aparece una sola vez en el fichero; se aplican en orden. Juez: node --test --test-timeout=60000 \"tests_js/*.test.js\" + pytest tests/test_f064_front.py tests/test_f040_front.py, desde services/postventa-front. pasada_1 sobre 6972c5c; pasada_2 y pasada_3 con los tests asesinos de e8ec045 (pasada_3 solo S18, tras su test). Resumen y análisis: progress/mutacion_F-064.md.",
+ "base": "6972c5c",
+ "total": 121,
+ "mutantes": [
+  {
+   "id": "S01",
+   "familia": "F1",
+   "mutante": "el segundo clic nunca manda",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 642,
+     "viejo": "    return !mismo;\n",
+     "nuevo": "    return true;\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: con un conflicto, el primer clic no manda nada y el segundo manda el mismo cuerpoDeAccion",
+      "f064 R58: el segundo clic en la misma incidencia, fila y vista manda"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S02",
+   "familia": "F1",
+   "mutante": "un primer clic con conflicto manda",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 642,
+     "viejo": "    return !mismo;\n",
+     "nuevo": "    return false;\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 14,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: cerrar el detalle entre los dos clics anula el primero",
+      "f064 R58: con un coincide conflicto, pide el segundo clic",
+      "f064 R58: con un conflicto, el primer clic no manda nada y el segundo manda el mismo cuerpoDeAccion",
+      "f064 R58: con varias_en_sigrid, pide el segundo clic",
+      "f064 R58: con ya_en_sigrid (aunque llegue como aviso), pide el segundo clic",
+      "f064 R58: el botón «Aprobar» de bandeja.html dice «Aprobar a pesar del conflicto» tras el primer clic"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S03",
+   "familia": "F1",
+   "mutante": "un segundo clic en otra fila manda",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 640,
+     "viejo": "      pendiente.fila === donde.fila &&\n",
+     "nuevo": ""
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: otra incidencia, otra fila u otra vista vuelven a pedir el primer clic"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S04",
+   "familia": "F1",
+   "mutante": "un segundo clic en otra vista manda",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 640,
+     "viejo": "      pendiente.fila === donde.fila &&\n      pendiente.vista === donde.vista;",
+     "nuevo": "      pendiente.fila === donde.fila;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: la vista cambiada a mano entre los dos clics anula el primero",
+      "f064 R58: otra incidencia, otra fila u otra vista vuelven a pedir el primer clic"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S05",
+   "familia": "F1",
+   "mutante": "un segundo clic sobre otra incidencia manda",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 639,
+     "viejo": "      pendiente.incidencia_id === incidenciaId &&\n",
+     "nuevo": ""
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58 (T6, S05): el pendiente de una incidencia no vale para el clic en otra, aunque coincidan fila y vista"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S06",
+   "familia": "F1",
+   "mutante": "Sigrid sin leer o con error bloquea",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 627,
+     "viejo": "    if (!Array.isArray(hallazgosDeLaFila)) {\n      return false;\n    }",
+     "nuevo": "    if (!Array.isArray(hallazgosDeLaFila)) {\n      return true;\n    }"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 9,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R51, R58: con Sigrid en 400 peticion_invalida, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 bandeja_demasiado_grande, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 obra_ambigua, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 reclamaciones_sin_verificar, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 502 (código desconocido), la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 503, la bandeja sigue entera y «Aprobar» es el de F-038"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S07",
+   "familia": "F1",
+   "mutante": "ya_en_sigrid tratado como aviso",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 462,
+     "viejo": " || h.tipo === \"ya_en_sigrid\"",
+     "nuevo": ""
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 3,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: las líneas de la tarjeta, con el estilo de conflicto según esConflicto (C-B1-2)",
+      "f064 R58: con ya_en_sigrid (aunque llegue como aviso), pide el segundo clic",
+      "f064 R58: ya_en_sigrid y varias_en_sigrid son conflicto aunque llegaran como aviso"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S08",
+   "familia": "F1",
+   "mutante": "varias_en_sigrid tratado como aviso",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 462,
+     "viejo": " || h.tipo === \"varias_en_sigrid\"",
+     "nuevo": ""
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: ya_en_sigrid y varias_en_sigrid son conflicto aunque llegaran como aviso"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S09",
+   "familia": "F1",
+   "mutante": "solo avisos también piden segundo clic",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 631,
+     "viejo": "      return Boolean(h) && h.incidencia_id === incidenciaId && esConflicto(h);",
+     "nuevo": "      return Boolean(h) && h.incidencia_id === incidenciaId;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: sin hallazgos o con solo avisos, «Aprobar» manda al primer clic",
+      "f064 R58: solo con un aviso, «Aprobar» manda al primer clic"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S10",
+   "familia": "F1",
+   "mutante": "sigridAntesDeAprobar deja pasar el primer clic",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1048,
+     "viejo": "          this.sigrid.aprobarPendiente = armarPendiente(incidenciaId, donde);\n          return false;",
+     "nuevo": "          this.sigrid.aprobarPendiente = armarPendiente(incidenciaId, donde);\n          return true;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 11,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: cerrar el detalle entre los dos clics anula el primero",
+      "f064 R58: con un coincide conflicto, pide el segundo clic",
+      "f064 R58: con un conflicto, el primer clic no manda nada y el segundo manda el mismo cuerpoDeAccion",
+      "f064 R58: con varias_en_sigrid, pide el segundo clic",
+      "f064 R58: con ya_en_sigrid (aunque llegue como aviso), pide el segundo clic",
+      "f064 R58: el botón «Aprobar» de bandeja.html dice «Aprobar a pesar del conflicto» tras el primer clic"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S11",
+   "familia": "F1",
+   "mutante": "sigridAntesDeAprobar no arma el pendiente",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1048,
+     "viejo": "          this.sigrid.aprobarPendiente = armarPendiente(incidenciaId, donde);\n",
+     "nuevo": ""
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 3,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: con un conflicto, el primer clic no manda nada y el segundo manda el mismo cuerpoDeAccion",
+      "f064 R58: el botón «Aprobar» de bandeja.html dice «Aprobar a pesar del conflicto» tras el primer clic",
+      "f064 R58: el primer clic en otra incidencia no vale como segundo de la primera"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S12",
+   "familia": "F1",
+   "mutante": "Sigrid sin leer se mira como leído",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1037,
+     "viejo": "        return this.sigrid.estado === \"leido\" ? hallazgosDeIncidencia(this.sigrid.presentado, incidenciaId) : null;",
+     "nuevo": "        return hallazgosDeIncidencia(this.sigrid.presentado || { hallazgos: [] }, incidenciaId);"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58 (T6, S12, S91): con «Volver a mirar Sigrid» en vuelo, la foto anterior no frena ni pinta líneas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S13",
+   "familia": "F1",
+   "mutante": "abrir otra fila no anula el primer clic",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1079,
+     "viejo": "        if (this.abierta !== incidenciaId) {\n          this.sigrid.aprobarPendiente = null;\n        }",
+     "nuevo": "        if (false) {\n          this.sigrid.aprobarPendiente = null;\n        }"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: otra fila entre los dos clics anula el primero"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S14",
+   "familia": "F1",
+   "mutante": "cerrar el detalle no anula el primer clic (C-B2-6)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1087,
+     "viejo": "        this.sigrid.aprobarPendiente = null;\n        return cerrarDetalleOriginal.call(this);",
+     "nuevo": "        return cerrarDetalleOriginal.call(this);"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": false,
+     "node_tests": 1274,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    }
+   },
+   "final": "equivalente"
+  },
+  {
+   "id": "S15",
+   "familia": "F1",
+   "mutante": "recargar no anula el primer clic (C-B2-6)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 823,
+     "viejo": "        const nueva = String(obra || \"\").trim();\n        this.sigrid.aprobarPendiente = null;\n",
+     "nuevo": "        const nueva = String(obra || \"\").trim();\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": false,
+     "node_tests": 1274,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    }
+   },
+   "final": "equivalente"
+  },
+  {
+   "id": "S16",
+   "familia": "F1",
+   "mutante": "S14 y S15 juntos (C-B2-6)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1087,
+     "viejo": "        this.sigrid.aprobarPendiente = null;\n        return cerrarDetalleOriginal.call(this);",
+     "nuevo": "        return cerrarDetalleOriginal.call(this);"
+    },
+    {
+     "linea": 823,
+     "viejo": "        const nueva = String(obra || \"\").trim();\n        this.sigrid.aprobarPendiente = null;\n",
+     "nuevo": "        const nueva = String(obra || \"\").trim();\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": false,
+     "node_tests": 1274,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    }
+   },
+   "final": "equivalente"
+  },
+  {
+   "id": "S17",
+   "familia": "F1",
+   "mutante": "cambiar de vista no anula el primer clic",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 895,
+     "viejo": "        if (vista !== this.sigrid.vista) {\n          this.sigrid.aprobarPendiente = null;\n        }",
+     "nuevo": "        if (false) {\n          this.sigrid.aprobarPendiente = null;\n        }"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: otra vista entre los dos clics anula el primero"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S18",
+   "familia": "F1",
+   "mutante": "el botón dice «a pesar del conflicto» también en otra vista",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1059,
+     "viejo": "p.fila === this.abierta && p.vista === this.sigrid.vista",
+     "nuevo": "p.fila === this.abierta"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": false,
+     "node_tests": 1274,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_3": {
+     "muerto": true,
+     "node_tests": 1275,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58 (T6, S18): con la vista cambiada tras el primer clic, el botón vuelve a decir «Aprobar»"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S19",
+   "familia": "F1",
+   "mutante": "el texto del segundo botón cambiado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 734,
+     "viejo": "const TEXTO_APROBAR_A_PESAR = \"Aprobar a pesar del conflicto\";",
+     "nuevo": "const TEXTO_APROBAR_A_PESAR = \"Aprobar\";"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 3,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: con un conflicto, el primer clic no manda nada y el segundo manda el mismo cuerpoDeAccion",
+      "f064 R58: el botón «Aprobar» de bandeja.html dice «Aprobar a pesar del conflicto» tras el primer clic",
+      "f064 R58: el primer clic en otra incidencia no vale como segundo de la primera"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S20",
+   "familia": "F1",
+   "mutante": "con Sigrid leyendo la tarjeta no dice nada (C-B2-1)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1032,
+     "viejo": "        return this.sigrid.estado === \"leyendo\" ? TEXTO_TARJETA_LEYENDO : TEXTO_TARJETA_SIN_MIRAR;",
+     "nuevo": "        return this.sigrid.estado === \"leyendo\" ? \"\" : TEXTO_TARJETA_SIN_MIRAR;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58 (C-B2-1): con Sigrid leyendo, la tarjeta dice que aún no se han mirado los conflictos y que «Aprobar» va como siempre",
+      "f064 R58: con Sigrid leyendo todavía, «Aprobar» funciona como en F-038"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S21",
+   "familia": "F1",
+   "mutante": "con Sigrid leyendo la tarjeta solo dice «Leyendo Sigrid…» (C-B2-1)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1032,
+     "viejo": "        return this.sigrid.estado === \"leyendo\" ? TEXTO_TARJETA_LEYENDO : TEXTO_TARJETA_SIN_MIRAR;",
+     "nuevo": "        return this.sigrid.estado === \"leyendo\" ? TEXTO_LEYENDO : TEXTO_TARJETA_SIN_MIRAR;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58 (C-B2-1): con Sigrid leyendo, la tarjeta dice que aún no se han mirado los conflictos y que «Aprobar» va como siempre"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S22",
+   "familia": "F1",
+   "mutante": "con Sigrid en error la tarjeta no dice nada",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1032,
+     "viejo": "        return this.sigrid.estado === \"leyendo\" ? TEXTO_TARJETA_LEYENDO : TEXTO_TARJETA_SIN_MIRAR;",
+     "nuevo": "        return this.sigrid.estado === \"leyendo\" ? TEXTO_TARJETA_LEYENDO : \"\";"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 7,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R51, R58: con Sigrid en 400 peticion_invalida, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 bandeja_demasiado_grande, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 obra_ambigua, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 reclamaciones_sin_verificar, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 502 (código desconocido), la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 503, la bandeja sigue entera y «Aprobar» es el de F-038"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "R01",
+   "familia": "F1",
+   "mutante": "aprobar() sin el enganche del segundo clic",
+   "fichero": "services/postventa-front/js/revision.js",
+   "sustituciones": [
+    {
+     "linea": 1363,
+     "viejo": "        if (typeof this.sigridAntesDeAprobar === \"function\" && !this.sigridAntesDeAprobar(incidenciaId)) {\n          return;\n        }\n",
+     "nuevo": ""
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 11,
+     "node_cancelados": 0,
+     "pytest_fallos": 1,
+     "tests_asesinos": [
+      "f064 R58: cerrar el detalle entre los dos clics anula el primero",
+      "f064 R58: con un coincide conflicto, pide el segundo clic",
+      "f064 R58: con un conflicto, el primer clic no manda nada y el segundo manda el mismo cuerpoDeAccion",
+      "f064 R58: con varias_en_sigrid, pide el segundo clic",
+      "f064 R58: con ya_en_sigrid (aunque llegue como aviso), pide el segundo clic",
+      "f064 R58: el botón «Aprobar» de bandeja.html dice «Aprobar a pesar del conflicto» tras el primer clic",
+      "tests/test_f064_front.py::test_f064_r50_los_dos_enganches_de_revision_js_sin_nombrar_la_ruta"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "R02",
+   "familia": "F1",
+   "mutante": "el enganche de aprobar() invertido",
+   "fichero": "services/postventa-front/js/revision.js",
+   "sustituciones": [
+    {
+     "linea": 1363,
+     "viejo": "&& !this.sigridAntesDeAprobar(incidenciaId)) {",
+     "nuevo": "&& this.sigridAntesDeAprobar(incidenciaId)) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 23,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R51, R58: con Sigrid en 400 peticion_invalida, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 bandeja_demasiado_grande, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 obra_ambigua, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 reclamaciones_sin_verificar, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 502 (código desconocido), la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 503, la bandeja sigue entera y «Aprobar» es el de F-038"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "R03",
+   "familia": "F2",
+   "mutante": "la carga espera a Sigrid (await)",
+   "fichero": "services/postventa-front/js/revision.js",
+   "sustituciones": [
+    {
+     "linea": 1169,
+     "viejo": "          this.sigridAlCargar(consulta.obra);\n",
+     "nuevo": "          await this.sigridAlCargar(consulta.obra);\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 5,
+     "pytest_fallos": 1,
+     "tests_asesinos": [
+      "f064 R50, R51: una espera de Sigrid no retrasa la bandeja ni el panel de volcado",
+      "f064 R52, R61: el cambio de obra relee con la obra nueva y descarta lista, fichas y filtros",
+      "f064 R52: la respuesta tardía de la obra anterior no pisa la de la nueva",
+      "f064 R58 (C-B2-1): con Sigrid leyendo, la tarjeta dice que aún no se han mirado los conflictos y que «Aprobar» va como siempre",
+      "f064 R58: con Sigrid leyendo todavía, «Aprobar» funciona como en F-038",
+      "tests/test_f064_front.py::test_f064_r50_los_dos_enganches_de_revision_js_sin_nombrar_la_ruta"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "R04",
+   "familia": "F2",
+   "mutante": "la lectura de Sigrid tras la de la bandeja",
+   "fichero": "services/postventa-front/js/revision.js",
+   "sustituciones": [
+    {
+     "linea": 1168,
+     "viejo": "        if (typeof this.sigridAlCargar === \"function\") {\n          this.sigridAlCargar(consulta.obra);\n        }\n",
+     "nuevo": ""
+    },
+    {
+     "linea": 1175,
+     "viejo": "          const pagina = anadirPagina([], respuesta);\n",
+     "nuevo": "          const pagina = anadirPagina([], respuesta);\n          if (typeof this.sigridAlCargar === \"function\") {\n            this.sigridAlCargar(consulta.obra);\n          }\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 1,
+     "tests_asesinos": [
+      "f064 R50: la lectura de Sigrid sale antes de que resuelva la bandeja, sin esperarla",
+      "f064 R54: la unidad sale con el nombre del catálogo aunque Sigrid respondiera antes que la bandeja",
+      "tests/test_f064_front.py::test_f064_r50_los_dos_enganches_de_revision_js_sin_nombrar_la_ruta"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "R05",
+   "familia": "F2",
+   "mutante": "cargar() sin el enganche de Sigrid",
+   "fichero": "services/postventa-front/js/revision.js",
+   "sustituciones": [
+    {
+     "linea": 1168,
+     "viejo": "        if (typeof this.sigridAlCargar === \"function\") {\n          this.sigridAlCargar(consulta.obra);\n        }\n",
+     "nuevo": ""
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 37,
+     "node_cancelados": 0,
+     "pytest_fallos": 1,
+     "tests_asesinos": [
+      "f064 R50, R51: una espera de Sigrid no retrasa la bandeja ni el panel de volcado",
+      "f064 R50: la lectura de Sigrid sale antes de que resuelva la bandeja, sin esperarla",
+      "f064 R51, R52: «Volver a mirar Sigrid» está en el panel, llama a sigridReleer y no se pulsa mientras se lee",
+      "f064 R51, R58: con Sigrid en 400 peticion_invalida, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 bandeja_demasiado_grande, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 obra_ambigua, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "tests/test_f064_front.py::test_f064_r50_los_dos_enganches_de_revision_js_sin_nombrar_la_ruta"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "R06",
+   "familia": "F2",
+   "mutante": "appRevision() no compone el panel",
+   "fichero": "services/postventa-front/js/revision.js",
+   "sustituciones": [
+    {
+     "linea": 1449,
+     "viejo": "    return window.SigridBandeja ? window.SigridBandeja.conPanel(conVolcado, { api: api }) : conVolcado;",
+     "nuevo": "    return conVolcado;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R63 (T6, R06): appRevision() compone el panel de Sigrid sobre el de volcado, con el mismo api"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S23",
+   "familia": "F2",
+   "mutante": "un fallo de Sigrid se propaga a la carga",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 602,
+     "viejo": "    } catch (error) {\n      return { estado: \"error\", presentado: null, error: error };\n    }",
+     "nuevo": "    } catch (error) {\n      throw error;\n    }"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 9,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R51, R58: con Sigrid en 400 peticion_invalida, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 bandeja_demasiado_grande, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 obra_ambigua, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 reclamaciones_sin_verificar, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 502 (código desconocido), la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 503, la bandeja sigue entera y «Aprobar» es el de F-038"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S24",
+   "familia": "F2",
+   "mutante": "la lectura se reintenta una vez",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 600,
+     "viejo": "      const datos = await api.revisionSigrid(obra);\n",
+     "nuevo": "      const datos = await api.revisionSigrid(obra).catch(function () {\n        return api.revisionSigrid(obra);\n      });\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 9,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R51, R58: con Sigrid en 400 peticion_invalida, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 bandeja_demasiado_grande, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 obra_ambigua, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 reclamaciones_sin_verificar, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 502 (código desconocido), la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 503, la bandeja sigue entera y «Aprobar» es el de F-038"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S25",
+   "familia": "F2",
+   "mutante": "una respuesta tardía de otra lectura pisa la buena",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 842,
+     "viejo": "        if (mia !== lecturas || this.sigrid.obra !== obra) {",
+     "nuevo": "        if (this.sigrid.obra !== obra) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R52 (T6, S25): de dos lecturas de la misma obra en vuelo, manda la última"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S26",
+   "familia": "F2",
+   "mutante": "un error se queda como «leido»",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 849,
+     "viejo": "        this.sigrid.estado = leido.estado;\n",
+     "nuevo": "        this.sigrid.estado = \"leido\";\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 8,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R51, R58: con Sigrid en 400 peticion_invalida, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 bandeja_demasiado_grande, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 obra_ambigua, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 409 reclamaciones_sin_verificar, la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 502 (código desconocido), la bandeja sigue entera y «Aprobar» es el de F-038",
+      "f064 R51, R58: con Sigrid en 503, la bandeja sigue entera y «Aprobar» es el de F-038"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S27",
+   "familia": "F2",
+   "mutante": "un 503 da el texto genérico",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 584,
+     "viejo": "    if (e.http === 503) {",
+     "nuevo": "    if (e.http === 5030) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R51: un texto propio por cada error de F-065 R23, todos con «no se han podido mirar»"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S28",
+   "familia": "F2",
+   "mutante": "sin respuesta da el texto genérico",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 587,
+     "viejo": "    if (e.http === null && e.tipo === \"transitorio\") {",
+     "nuevo": "    if (e.http === null && e.tipo === \"transitorioX\") {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R51: un texto propio por cada error de F-065 R23, todos con «no se han podido mirar»"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S29",
+   "familia": "F2",
+   "mutante": "el panel repite el mensaje del servicio",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 590,
+     "viejo": "    return TEXTO_ERROR_GENERICO;\n  }",
+     "nuevo": "    return TEXTO_ERROR_GENERICO + (e.mensaje ? \" \" + e.mensaje : \"\");\n  }"
+    },
+    {
+     "linea": 767,
+     "viejo": "      tipo: typeof e.tipo === \"string\" ? e.tipo : null,\n    };",
+     "nuevo": "      tipo: typeof e.tipo === \"string\" ? e.tipo : null,\n      mensaje: e.message || null,\n    };"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R51: un código desconocido, o un error sin forma, el texto genérico"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S30",
+   "familia": "F3",
+   "mutante": "la misma obra relee (filtro, recarga, volcadoReleer)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 825,
+     "viejo": "        if (!nueva || nueva === this.sigrid.obra) {",
+     "nuevo": "        if (!nueva) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 4,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R52: ni un filtro, ni «Ver más», ni los filtros de Sigrid, ni una acción, ni su recarga por error releen Sigrid",
+      "f064 R58: recargar entre los dos clics anula el primero",
+      "f064 R59: tras un volcado, la misma marca y sin releer Sigrid",
+      "f064 R59: un ensayo con algún idempotente marca el panel y no relee Sigrid; sin idempotentes, no"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S31",
+   "familia": "F3",
+   "mutante": "una acción relee Sigrid",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1095,
+     "viejo": "        await actuarOriginal.call(this, incidenciaId, accion, extra);\n",
+     "nuevo": "        await actuarOriginal.call(this, incidenciaId, accion, extra);\n        await this.sigridLeer();\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 1,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R52: ni un filtro, ni «Ver más», ni los filtros de Sigrid, ni una acción, ni su recarga por error releen Sigrid",
+      "f064 R58: con Sigrid leyendo todavía, «Aprobar» funciona como en F-038",
+      "f064 R59: una acción aceptada marca el panel y no relee Sigrid; una rechazada, no"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S32",
+   "familia": "F3",
+   "mutante": "volcadoReleer relee Sigrid",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1106,
+     "viejo": "        this.sigrid.puedenHaberCambiado = true;\n        return volcadoReleerOriginal.call(this);",
+     "nuevo": "        await this.sigridLeer();\n        return volcadoReleerOriginal.call(this);"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R59: tras un volcado, la misma marca y sin releer Sigrid",
+      "f064 R59: un ensayo con algún idempotente marca el panel y no relee Sigrid; sin idempotentes, no"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S33",
+   "familia": "F3",
+   "mutante": "«Registrar» relee Sigrid",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1111,
+     "viejo": "    Object.keys(metodos).forEach(function (clave) {\n      app[clave] = metodos[clave];",
+     "nuevo": "    const registrarOriginal = app.registrar;\n    metodos.registrar = async function () {\n      await this.sigridLeer();\n      return registrarOriginal.call(this);\n    };\n    Object.keys(metodos).forEach(function (clave) {\n      app[clave] = metodos[clave];"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R52, R59: «Registrar» no relee el panel de Sigrid ni lo toca"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S34",
+   "familia": "F3",
+   "mutante": "«Registrar» pone la marca de R59",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1111,
+     "viejo": "    Object.keys(metodos).forEach(function (clave) {\n      app[clave] = metodos[clave];",
+     "nuevo": "    const registrarOriginal = app.registrar;\n    metodos.registrar = async function () {\n      this.sigrid.puedenHaberCambiado = true;\n      return registrarOriginal.call(this);\n    };\n    Object.keys(metodos).forEach(function (clave) {\n      app[clave] = metodos[clave];"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 3,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R52, R59: «Registrar» no relee el panel de Sigrid ni lo toca",
+      "f064 R59: tras un volcado, la misma marca y sin releer Sigrid",
+      "f064 R59: un ensayo con algún idempotente marca el panel y no relee Sigrid; sin idempotentes, no"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S35",
+   "familia": "F3",
+   "mutante": "«Ver más» relee Sigrid",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 939,
+     "viejo": "        this.sigrid.paginas += 1;\n",
+     "nuevo": "        this.sigrid.paginas += 1;\n        this.sigridLeer();\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R52: ni un filtro, ni «Ver más», ni los filtros de Sigrid, ni una acción, ni su recarga por error releen Sigrid",
+      "f064 R54: «Ver más» enseña de 100 en 100 sin pedir nada"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S36",
+   "familia": "F3",
+   "mutante": "un filtro relee Sigrid",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 943,
+     "viejo": "      sigridAlFiltrar() {\n        this.sigrid.paginas = 1;\n",
+     "nuevo": "      sigridAlFiltrar() {\n        this.sigrid.paginas = 1;\n        this.sigridLeer();\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R52: ni un filtro, ni «Ver más», ni los filtros de Sigrid, ni una acción, ni su recarga por error releen Sigrid",
+      "f064 R53-R55: las vistas, sus conteos, los filtros en memoria, «N de M» y «Quitar filtros»"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S37",
+   "familia": "F3",
+   "mutante": "«Volver a mirar» duplica con una lectura en vuelo",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 854,
+     "viejo": "        if (!this.sigrid.obra || this.sigrid.estado === \"leyendo\") {",
+     "nuevo": "        if (!this.sigrid.obra) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R52: «Volver a mirar Sigrid» relee una vez; con la lectura en vuelo, no se duplica"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S38",
+   "familia": "F3",
+   "mutante": "un volcado no pone la marca",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1106,
+     "viejo": "        this.sigrid.puedenHaberCambiado = true;\n        return volcadoReleerOriginal.call(this);",
+     "nuevo": "        return volcadoReleerOriginal.call(this);"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R59: tras un volcado, la misma marca y sin releer Sigrid",
+      "f064 R59: un ensayo con algún idempotente marca el panel y no relee Sigrid; sin idempotentes, no"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S39",
+   "familia": "F3",
+   "mutante": "una acción aceptada no pone la marca",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1097,
+     "viejo": "        if (antes && despues && despues !== antes && cargas === cargasAntes) {",
+     "nuevo": "        if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R59: una acción aceptada marca el panel y no relee Sigrid; una rechazada, no"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S40",
+   "familia": "F3",
+   "mutante": "una acción que recarga pone la marca",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1097,
+     "viejo": " && cargas === cargasAntes) {",
+     "nuevo": ") {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R59 (T6, S40): una acción que falla y recarga la bandeja (409) no pone la marca"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S41",
+   "familia": "F3",
+   "mutante": "una acción rechazada pone la marca",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1097,
+     "viejo": "        if (antes && despues && despues !== antes && cargas === cargasAntes) {",
+     "nuevo": "        if (antes && despues && cargas === cargasAntes) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R59: una acción aceptada marca el panel y no relee Sigrid; una rechazada, no"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S42",
+   "familia": "F3",
+   "mutante": "«Volver a mirar» no quita la marca",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 839,
+     "viejo": "        this.sigrid.puedenHaberCambiado = false;\n        this.sigrid.aprobarPendiente = null;\n        const leido",
+     "nuevo": "        this.sigrid.aprobarPendiente = null;\n        const leido"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R59: una acción aceptada marca el panel y no relee Sigrid; una rechazada, no"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S43",
+   "familia": "F4",
+   "mutante": "estado ignorado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 407,
+     "viejo": "      if (estados.length && estados.indexOf(r.estado) === -1) {",
+     "nuevo": "      if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: estado, uno y varios a la vez",
+      "f064 R55: los filtros se combinan (todos a la vez)"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S44",
+   "familia": "F4",
+   "mutante": "estado invertido",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 407,
+     "viejo": "      if (estados.length && estados.indexOf(r.estado) === -1) {",
+     "nuevo": "      if (estados.length && estados.indexOf(r.estado) !== -1) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: estado, uno y varios a la vez",
+      "f064 R55: los filtros se combinan (todos a la vez)"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S45",
+   "familia": "F4",
+   "mutante": "fecha desde ignorada",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 410,
+     "viejo": "      if (f.fechaDesde && !(r.fecha && r.fecha >= f.fechaDesde)) {",
+     "nuevo": "      if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: fecha desde y hasta, con los bordes dentro; sin fecha, fuera"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S46",
+   "familia": "F4",
+   "mutante": "fecha desde sin el borde",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 410,
+     "viejo": "r.fecha >= f.fechaDesde",
+     "nuevo": "r.fecha > f.fechaDesde"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: fecha desde y hasta, con los bordes dentro; sin fecha, fuera"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S47",
+   "familia": "F4",
+   "mutante": "fecha hasta ignorada",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 413,
+     "viejo": "      if (f.fechaHasta && !(r.fecha && r.fecha <= f.fechaHasta)) {",
+     "nuevo": "      if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: fecha desde y hasta, con los bordes dentro; sin fecha, fuera"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S48",
+   "familia": "F4",
+   "mutante": "fecha hasta sin el borde",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 413,
+     "viejo": "r.fecha <= f.fechaHasta",
+     "nuevo": "r.fecha < f.fechaHasta"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: fecha desde y hasta, con los bordes dentro; sin fecha, fuera"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S49",
+   "familia": "F4",
+   "mutante": "sin fecha pasa el filtro de fechas",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 410,
+     "viejo": "!(r.fecha && r.fecha >= f.fechaDesde)",
+     "nuevo": "!(!r.fecha || r.fecha >= f.fechaDesde)"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: fecha desde y hasta, con los bordes dentro; sin fecha, fuera"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S50",
+   "familia": "F4",
+   "mutante": "unidad ignorada",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 416,
+     "viejo": "      if (f.unidad && r.unidad_codigo !== f.unidad) {",
+     "nuevo": "      if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: unidad, oficio y tipo por su código"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S51",
+   "familia": "F4",
+   "mutante": "unidad invertida",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 416,
+     "viejo": "r.unidad_codigo !== f.unidad",
+     "nuevo": "r.unidad_codigo === f.unidad"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: unidad, oficio y tipo por su código"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S52",
+   "familia": "F4",
+   "mutante": "oficio ignorado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 419,
+     "viejo": "      if (f.oficio && r.oficio_codigo !== f.oficio) {",
+     "nuevo": "      if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: unidad, oficio y tipo por su código"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S53",
+   "familia": "F4",
+   "mutante": "oficio invertido",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 419,
+     "viejo": "r.oficio_codigo !== f.oficio",
+     "nuevo": "r.oficio_codigo === f.oficio"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: unidad, oficio y tipo por su código"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S54",
+   "familia": "F4",
+   "mutante": "tipo ignorado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 422,
+     "viejo": "      if (f.tipo && r.tipo_codigo !== f.tipo) {",
+     "nuevo": "      if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: unidad, oficio y tipo por su código"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S55",
+   "familia": "F4",
+   "mutante": "tipo invertido",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 422,
+     "viejo": "r.tipo_codigo !== f.tipo",
+     "nuevo": "r.tipo_codigo === f.tipo"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: unidad, oficio y tipo por su código"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S56",
+   "familia": "F4",
+   "mutante": "persona ignorada",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 425,
+     "viejo": "      if (persona && !algunoContiene(deLaFicha(ficha, CAMPOS_PERSONA), persona)) {",
+     "nuevo": "      if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R53-R55: las vistas, sus conteos, los filtros en memoria, «N de M» y «Quitar filtros»",
+      "f064 R55: persona, en propietario, persona que reclama y contacto, sin tildes ni mayúsculas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S57",
+   "familia": "F4",
+   "mutante": "persona invertida",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 425,
+     "viejo": "!algunoContiene(deLaFicha(ficha, CAMPOS_PERSONA), persona)",
+     "nuevo": "algunoContiene(deLaFicha(ficha, CAMPOS_PERSONA), persona)"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 3,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R53-R55: las vistas, sus conteos, los filtros en memoria, «N de M» y «Quitar filtros»",
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: persona, en propietario, persona que reclama y contacto, sin tildes ni mayúsculas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S58",
+   "familia": "F4",
+   "mutante": "persona sin el contacto",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 160,
+     "viejo": "const CAMPOS_PERSONA = [\"propietario\", \"reclama_nombre\", \"contacto_nombre\"];",
+     "nuevo": "const CAMPOS_PERSONA = [\"propietario\", \"reclama_nombre\"];"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: persona, en propietario, persona que reclama y contacto, sin tildes ni mayúsculas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S59",
+   "familia": "F4",
+   "mutante": "teléfono ignorado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 429,
+     "viejo": "        telefono &&\n        !deLaFicha",
+     "nuevo": "        false &&\n        !deLaFicha"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: teléfono solo por cifras, en los de avisos y en los de las dos personas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S60",
+   "familia": "F4",
+   "mutante": "teléfono invertido",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 430,
+     "viejo": "        !deLaFicha(ficha, CAMPOS_TELEFONO).some(",
+     "nuevo": "        deLaFicha(ficha, CAMPOS_TELEFONO).some("
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: teléfono solo por cifras, en los de avisos y en los de las dos personas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S61",
+   "familia": "F4",
+   "mutante": "teléfono comparado con los espacios de la ficha",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 431,
+     "viejo": "          return soloCifras(t).indexOf(telefono) !== -1;",
+     "nuevo": "          return String(t).indexOf(telefono) !== -1;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: teléfono solo por cifras, en los de avisos y en los de las dos personas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S62",
+   "familia": "F4",
+   "mutante": "teléfono buscado con sus espacios",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 402,
+     "viejo": "    const telefono = soloCifras(f.telefono);",
+     "nuevo": "    const telefono = plegar(f.telefono);"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: teléfono sin cifras no filtra",
+      "f064 R55: teléfono solo por cifras, en los de avisos y en los de las dos personas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S63",
+   "familia": "F4",
+   "mutante": "teléfono solo en los de avisos",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 161,
+     "viejo": "  const CAMPOS_TELEFONO = [\n    \"telefonos_avisos\",\n    \"reclama_telefono\",\n    \"reclama_telefono2\",\n    \"contacto_telefono\",\n    \"contacto_telefono2\",\n  ];",
+     "nuevo": "  const CAMPOS_TELEFONO = [\"telefonos_avisos\"];"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: teléfono solo por cifras, en los de avisos y en los de las dos personas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S64",
+   "familia": "F4",
+   "mutante": "correo ignorado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 436,
+     "viejo": "      if (correo && !algunoContiene(deLaFicha(ficha, CAMPOS_CORREO), correo)) {",
+     "nuevo": "      if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: correo, en los de avisos y de las personas, sin mayúsculas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S65",
+   "familia": "F4",
+   "mutante": "correo invertido",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 436,
+     "viejo": "!algunoContiene(deLaFicha(ficha, CAMPOS_CORREO), correo)",
+     "nuevo": "algunoContiene(deLaFicha(ficha, CAMPOS_CORREO), correo)"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: correo, en los de avisos y de las personas, sin mayúsculas",
+      "f064 R55: los filtros se combinan (todos a la vez)"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S66",
+   "familia": "F4",
+   "mutante": "texto ignorado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 443,
+     "viejo": "        if (!algunoContiene(donde, texto)) {",
+     "nuevo": "        if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: texto, en código, ubicación, descripción corta y larga, motivo y solución"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S67",
+   "familia": "F4",
+   "mutante": "texto invertido",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 443,
+     "viejo": "        if (!algunoContiene(donde, texto)) {",
+     "nuevo": "        if (algunoContiene(donde, texto)) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: texto, en código, ubicación, descripción corta y larga, motivo y solución"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S68",
+   "familia": "F4",
+   "mutante": "texto sin la descripción larga",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 441,
+     "viejo": "deLaFicha(ficha, [\"descripcion_larga\", \"motivo\", \"solucion\"])",
+     "nuevo": "deLaFicha(ficha, [\"motivo\", \"solucion\"])"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: texto, en código, ubicación, descripción corta y larga, motivo y solución"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S69",
+   "familia": "F4",
+   "mutante": "volcadas desde el portal ignorado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 447,
+     "viejo": "      if (f.soloVolcadas && !r.volcadaDesdePortal) {",
+     "nuevo": "      if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: solo volcadas desde el portal y solo con conflicto o aviso"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S70",
+   "familia": "F4",
+   "mutante": "volcadas desde el portal invertido",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 447,
+     "viejo": "f.soloVolcadas && !r.volcadaDesdePortal",
+     "nuevo": "f.soloVolcadas && r.volcadaDesdePortal"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: solo volcadas desde el portal y solo con conflicto o aviso"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S71",
+   "familia": "F4",
+   "mutante": "con hallazgo ignorado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 450,
+     "viejo": "      if (f.soloConHallazgo && !r.conHallazgo) {",
+     "nuevo": "      if (false) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: solo volcadas desde el portal y solo con conflicto o aviso"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S72",
+   "familia": "F4",
+   "mutante": "con hallazgo invertido",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 450,
+     "viejo": "f.soloConHallazgo && !r.conHallazgo",
+     "nuevo": "f.soloConHallazgo && r.conHallazgo"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: solo volcadas desde el portal y solo con conflicto o aviso"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S73",
+   "familia": "F4",
+   "mutante": "plegar sin quitar tildes",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 73,
+     "viejo": "      .replace(/[̀-ͯ]/g, \"\")\n",
+     "nuevo": ""
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 3,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R53-R55: las vistas, sus conteos, los filtros en memoria, «N de M» y «Quitar filtros»",
+      "f064 R55: persona, en propietario, persona que reclama y contacto, sin tildes ni mayúsculas",
+      "f064 R55: texto, en código, ubicación, descripción corta y larga, motivo y solución"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S74",
+   "familia": "F4",
+   "mutante": "plegar sin minúsculas",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 74,
+     "viejo": "      .toLowerCase()\n",
+     "nuevo": ""
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 5,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R53-R55: las vistas, sus conteos, los filtros en memoria, «N de M» y «Quitar filtros»",
+      "f064 R55: correo, en los de avisos y de las personas, sin mayúsculas",
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: persona, en propietario, persona que reclama y contacto, sin tildes ni mayúsculas",
+      "f064 R55: texto, en código, ubicación, descripción corta y larga, motivo y solución"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S75",
+   "familia": "F4",
+   "mutante": "con hallazgo sin sigrid_cods",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 249,
+     "viejo": "    const cods = h.sigrid_cods.slice();",
+     "nuevo": "    const cods = [];"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: presentarSigrid marca las que nombra algún hallazgo (sigrid_cod o sigrid_cods)",
+      "f064 R57: varias_en_sigrid trae todas sus reclamaciones; volcada_no_encontrada, ninguna"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S76",
+   "familia": "F4",
+   "mutante": "«Quitar filtros» no vacía",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 948,
+     "viejo": "        this.sigrid.filtros = filtrosVacios();\n        this.sigrid.paginas = 1;",
+     "nuevo": "        this.sigrid.paginas = 1;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R53-R55: las vistas, sus conteos, los filtros en memoria, «N de M» y «Quitar filtros»"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S77",
+   "familia": "F4",
+   "mutante": "filtrar muta la lista",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 405,
+     "viejo": "    return (Array.isArray(lista) ? lista : []).filter(function (r) {",
+     "nuevo": "    return (Array.isArray(lista) ? lista.reverse() : []).filter(function (r) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 10,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R55: correo, en los de avisos y de las personas, sin mayúsculas",
+      "f064 R55: estado, uno y varios a la vez",
+      "f064 R55: fecha desde y hasta, con los bordes dentro; sin fecha, fuera",
+      "f064 R55: filtrar no muta la lista ni los filtros",
+      "f064 R55: los filtros se combinan (todos a la vez)",
+      "f064 R55: sin filtros, todas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S78",
+   "familia": "F5",
+   "mutante": "el criterio sin su texto",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 220,
+     "viejo": "    return propio(textos, criterio) ? textos[criterio] : String(criterio);",
+     "nuevo": "    return String(criterio);"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 9,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: coincide conflicto, con los dos criterios en su orden",
+      "f064 R56: coincide conflicto, con un criterio",
+      "f064 R56: coincide conflicto, por descripción parecida con su porcentaje",
+      "f064 R56: con tres coincide o menos no hay «y N más»; otra incidencia no se mezcla",
+      "f064 R56: las líneas de la tarjeta, con el estilo de conflicto según esConflicto (C-B1-2)",
+      "f064 R56: las líneas de una incidencia, los tres primeros coincide sin reordenar y «y N más»"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S79",
+   "familia": "F5",
+   "mutante": "la línea sin el parecido",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 471,
+     "viejo": "    const parecido = typeof h.parecido === \"number\" ? \" (\" + h.parecido + \" %)\" : \"\";",
+     "nuevo": "    const parecido = \"\";"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: coincide conflicto, con los dos criterios en su orden",
+      "f064 R56: coincide conflicto, por descripción parecida con su porcentaje"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S80",
+   "familia": "F5",
+   "mutante": "la línea con la severidad cambiada",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 520,
+     "viejo": "    return { tipo: valor(h.tipo), severidad: valor(h.severidad), texto: texto };",
+     "nuevo": "    return { tipo: valor(h.tipo), severidad: h.severidad === \"conflicto\" ? \"aviso\" : \"conflicto\", texto: texto };"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 9,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: coincide aviso, la reincidencia cerrada, con su mes",
+      "f064 R56: coincide conflicto, con un criterio",
+      "f064 R56: con tres coincide o menos no hay «y N más»; otra incidencia no se mezcla",
+      "f064 R56: la severidad la manda el hallazgo, no se recalcula",
+      "f064 R56: las líneas de la tarjeta, con el estilo de conflicto según esConflicto (C-B1-2)",
+      "f064 R56: varias_en_sigrid con todos sus códigos"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S81",
+   "familia": "F5",
+   "mutante": "el estilo de conflicto por la severidad, no por esConflicto (C-B1-2)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1023,
+     "viejo": "          return Object.assign({}, linea, { conflicto: esConflicto(linea) });",
+     "nuevo": "          return Object.assign({}, linea, { conflicto: linea.severidad === \"conflicto\" });"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: las líneas de la tarjeta, con el estilo de conflicto según esConflicto (C-B1-2)"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S82",
+   "familia": "F5",
+   "mutante": "un coincide aviso con el texto del conflicto",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 488,
+     "viejo": "      case \"coincide\":\n        if (h.severidad === \"conflicto\") {",
+     "nuevo": "      case \"coincide\":\n        if (true) {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 6,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: coincide aviso, la reincidencia cerrada, con su mes",
+      "f064 R56: con tres coincide o menos no hay «y N más»; otra incidencia no se mezcla",
+      "f064 R56: la severidad la manda el hallazgo, no se recalcula",
+      "f064 R56: las líneas de la tarjeta, con el estilo de conflicto según esConflicto (C-B1-2)",
+      "f064 R56: las líneas de una incidencia, los tres primeros coincide sin reordenar y «y N más»",
+      "f064 R56: sin la reclamación en la respuesta, no se inventa estado ni fecha"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S83",
+   "familia": "F5",
+   "mutante": "las líneas en otro orden",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 552,
+     "viejo": "      lineas.push(lineaDeHallazgo(h, presentado.porCod));",
+     "nuevo": "      lineas.unshift(lineaDeHallazgo(h, presentado.porCod));"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 3,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: con tres coincide o menos no hay «y N más»; otra incidencia no se mezcla",
+      "f064 R56: las líneas de la tarjeta, con el estilo de conflicto según esConflicto (C-B1-2)",
+      "f064 R56: las líneas de una incidencia, los tres primeros coincide sin reordenar y «y N más»"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S84",
+   "familia": "F5",
+   "mutante": "cuatro coincide visibles",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 174,
+     "viejo": "  const COINCIDE_VISIBLES = 3;",
+     "nuevo": "  const COINCIDE_VISIBLES = 4;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: las líneas de una incidencia, los tres primeros coincide sin reordenar y «y N más»",
+      "f064 R56: sin coincidencias_total, «y N más» cuenta las que han llegado"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S85",
+   "familia": "F5",
+   "mutante": "«y N más» con el total",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 557,
+     "viejo": "texto: \"y \" + (total - COINCIDE_VISIBLES) + \" más\"",
+     "nuevo": "texto: \"y \" + total + \" más\""
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: las líneas de una incidencia, los tres primeros coincide sin reordenar y «y N más»",
+      "f064 R56: sin coincidencias_total, «y N más» cuenta las que han llegado"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S86",
+   "familia": "F5",
+   "mutante": "«y N más» sin coincidencias_total",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 555,
+     "viejo": "    const total = Math.max(numero(info && info.coincidencias_total, coincide), coincide);",
+     "nuevo": "    const total = coincide;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: las líneas de una incidencia, los tres primeros coincide sin reordenar y «y N más»"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S87",
+   "familia": "F5",
+   "mutante": "el estado de la reclamación inventado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 485,
+     "viejo": "    const estado = r ? etiquetaEstadoSigrid(r.estado) : \"\";",
+     "nuevo": "    const estado = r ? etiquetaEstadoSigrid(r.estado) : \"Pendiente\";"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: sin la reclamación en la respuesta, no se inventa estado ni fecha"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S88",
+   "familia": "F5",
+   "mutante": "la línea de aviso sin el mes",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 493,
+     "viejo": "          const datos = [estado, r ? mesDeFecha(r.fecha) : \"\"].filter(Boolean);",
+     "nuevo": "          const datos = [estado].filter(Boolean);"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 5,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: coincide aviso, la reincidencia cerrada, con su mes",
+      "f064 R56: con tres coincide o menos no hay «y N más»; otra incidencia no se mezcla",
+      "f064 R56: la severidad la manda el hallazgo, no se recalcula",
+      "f064 R56: las líneas de la tarjeta, con el estilo de conflicto según esConflicto (C-B1-2)",
+      "f064 R56: las líneas de una incidencia, los tres primeros coincide sin reordenar y «y N más»"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S89",
+   "familia": "F5",
+   "mutante": "codigo_distinto sin el código guardado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 509,
+     "viejo": "        texto = \"Se volcó como \" + (h.guardado_cod || \"\") + \", pero en Sigrid su parte es \" + cod;",
+     "nuevo": "        texto = \"Se volcó como , pero en Sigrid su parte es \" + cod;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: codigo_distinto con guardado_cod y sigrid_cod"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S90",
+   "familia": "F5",
+   "mutante": "un tipo desconocido no sale",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 518,
+     "viejo": "        texto = String(h.tipo) + (cod ? \": \" + cod : \"\");",
+     "nuevo": "        texto = \"\";"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R56: un tipo desconocido, tal cual"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S91",
+   "familia": "F5",
+   "mutante": "las líneas con Sigrid leyendo de nuevo (las viejas)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1019,
+     "viejo": "        if (this.sigrid.estado !== \"leido\") {\n          return [];\n        }\n        return lineasDeIncidencia",
+     "nuevo": "        if (!this.sigrid.presentado) {\n          return [];\n        }\n        return lineasDeIncidencia"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58 (T6, S12, S91): con «Volver a mirar Sigrid» en vuelo, la foto anterior no frena ni pinta líneas"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S92",
+   "familia": "F6",
+   "mutante": "la unidad sin nombre en lo presentado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 265,
+     "viejo": "      unidadNombre: unidad ? VolcadoModulo.nombreDeUnidad(catalogo, unidad) : \"\",",
+     "nuevo": "      unidadNombre: unidad || \"\","
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R54: el estado legible, la unidad por nombre o código y el tipo por nombre o código"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S93",
+   "familia": "F6",
+   "mutante": "la unidad sin nombre en la página",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 975,
+     "viejo": "        return r && r.unidad_codigo ? VolcadoModulo.nombreDeUnidad(this.catalogo, r.unidad_codigo) : \"\";",
+     "nuevo": "        return r && r.unidad_codigo ? r.unidad_codigo : \"\";"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R54: la unidad sale con el nombre del catálogo aunque Sigrid respondiera antes que la bandeja"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S94",
+   "familia": "F6",
+   "mutante": "las opciones de unidad sin nombre",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 962,
+     "viejo": "            return VolcadoModulo.nombreDeUnidad(catalogo, r.unidad_codigo);",
+     "nuevo": "            return r.unidad_codigo;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R54 (T6, S94): las opciones del filtro de unidad llevan el nombre del catálogo"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S95",
+   "familia": "F7",
+   "mutante": "«Ir a la incidencia» de una no cargada",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 683,
+     "viejo": "        const cargada = ids.indexOf(h.incidencia_id) !== -1;",
+     "nuevo": "        const cargada = true;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R57: «Conflictos» con su filtro por severidad; «Ir a la incidencia» abre la cargada en la bandeja",
+      "f064 R57: «Ir a la incidencia» solo si está cargada; si no, la nota de cómo llegar"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S96",
+   "familia": "F7",
+   "mutante": "sigridIrA sin mirar si está cargada",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 997,
+     "viejo": "        if (!this.filaDe(incidenciaId)) {\n          return;\n        }\n        this.sigridVer(\"bandeja\");",
+     "nuevo": "        this.sigridVer(\"bandeja\");"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R57 (T6, S96): «Ir a la incidencia» de una no cargada no hace nada, ni cambiar de vista"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S97",
+   "familia": "F7",
+   "mutante": "referencia_desconocida entre los pares",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 670,
+     "viejo": " || h.tipo === \"referencia_desconocida\") {",
+     "nuevo": ") {"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R57 (T6, S97): referencia_desconocida no sale en «Conflictos» aunque llegara con incidencia"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S98",
+   "familia": "F7",
+   "mutante": "la severidad de «Conflictos» invertida",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 673,
+     "viejo": "return cual === \"todos\" || (cual === \"conflicto\") === esConflicto(h);",
+     "nuevo": "return cual === \"todos\" || (cual === \"conflicto\") !== esConflicto(h);"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 3,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R57: avisos y todos; referencia_desconocida no sale nunca",
+      "f064 R57: por omisión, solo los conflictos, con su incidencia y su reclamación, en orden",
+      "f064 R57: «Conflictos» con su filtro por severidad; «Ir a la incidencia» abre la cargada en la bandeja"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S99",
+   "familia": "F7",
+   "mutante": "«todos» como «conflicto»",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 666,
+     "viejo": "    const cual = severidad === \"aviso\" || severidad === \"todos\" ? severidad : \"conflicto\";",
+     "nuevo": "    const cual = severidad === \"aviso\" ? severidad : \"conflicto\";"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R57: avisos y todos; referencia_desconocida no sale nunca",
+      "f064 R57: varias_en_sigrid trae todas sus reclamaciones; volcada_no_encontrada, ninguna"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S100",
+   "familia": "F7",
+   "mutante": "sigridIrA no vuelve a la bandeja",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1000,
+     "viejo": "        this.sigridVer(\"bandeja\");\n        await this.abrirDetalle(incidenciaId);",
+     "nuevo": "        await this.abrirDetalle(incidenciaId);"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R57: «Conflictos» con su filtro por severidad; «Ir a la incidencia» abre la cargada en la bandeja"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S101",
+   "familia": "F8",
+   "mutante": "desplegar la ficha pide algo",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1006,
+     "viejo": "        this.sigrid.fichaAbierta = this.sigrid.fichaAbierta === cod ? null : cod;",
+     "nuevo": "        this.sigrid.fichaAbierta = this.sigrid.fichaAbierta === cod ? null : cod;\n        api.revisionSigrid(this.sigrid.obra).catch(function () {});"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R52, R61: el cambio de obra relee con la obra nueva y descarta lista, fichas y filtros",
+      "f064 R60: desplegar la ficha no hace ninguna petición y enseña los campos con valor"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S102",
+   "familia": "F8",
+   "mutante": "un campo en blanco se pinta",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 703,
+     "viejo": "    return !(typeof v === \"string\" && v.trim() === \"\");",
+     "nuevo": "    return true;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R60: camposDeFicha, los que tienen valor, en el orden de R33; null y blanco fuera",
+      "f064 R60: desplegar la ficha no hace ninguna petición y enseña los campos con valor"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S103",
+   "familia": "F8",
+   "mutante": "un campo null se pinta",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 700,
+     "viejo": "    if (v === null || v === undefined) {\n      return false;\n    }\n    return !(",
+     "nuevo": "    if (v === undefined) {\n      return false;\n    }\n    return !("
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R60: camposDeFicha, los que tienen valor, en el orden de R33; null y blanco fuera",
+      "f064 R60: desplegar la ficha no hace ninguna petición y enseña los campos con valor"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S104",
+   "familia": "F8",
+   "mutante": "la ficha sin etiqueta",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 717,
+     "viejo": "      return { campo: campo, etiqueta: ETIQUETA_CAMPO[campo], valor: ficha[campo] };",
+     "nuevo": "      return { campo: campo, etiqueta: campo, valor: ficha[campo] };"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R60: camposDeFicha, los que tienen valor, en el orden de R33; null y blanco fuera"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S105",
+   "familia": "F8",
+   "mutante": "la ficha no se pliega",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1006,
+     "viejo": "        this.sigrid.fichaAbierta = this.sigrid.fichaAbierta === cod ? null : cod;",
+     "nuevo": "        this.sigrid.fichaAbierta = cod;"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R60: desplegar la ficha no hace ninguna petición y enseña los campos con valor"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S106",
+   "familia": "F9",
+   "mutante": "la ficha entera en memoria (campos fuera de R33)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 276,
+     "viejo": "      ficha: copiarFicha(r.ficha),",
+     "nuevo": "      ficha: Object.assign(copiarFicha(r.ficha), r.ficha),"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R61 (T6, S106): de la ficha solo quedan en memoria los campos de R33"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S107",
+   "familia": "F9",
+   "mutante": "lo leído pasa a volcado",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 845,
+     "viejo": "        this.sigrid.presentado = leido.presentado;\n",
+     "nuevo": "        this.sigrid.presentado = leido.presentado;\n        if (this.volcado) {\n          this.volcado.sigrid = leido.presentado;\n        }\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R61: los datos de Sigrid viven en `sigrid`; `volcado` sigue sin ficha tras «Registrar»"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S108",
+   "familia": "F9",
+   "mutante": "lo leído se guarda en el almacenamiento",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 845,
+     "viejo": "        this.sigrid.presentado = leido.presentado;\n",
+     "nuevo": "        this.sigrid.presentado = leido.presentado;\n        try {\n          globalThis.sessionStorage.setItem(\"sigrid\", JSON.stringify(leido.presentado));\n        } catch (e) {}\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 2,
+     "tests_asesinos": [
+      "tests/test_f064_front.py::test_f064_r62_ni_consola_ni_almacenamiento_ni_url",
+      "tests/test_f040_front.py::test_f040_r55_ni_consola_ni_almacenamiento[sigrid_bandeja.js]"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S109",
+   "familia": "F9",
+   "mutante": "lo leído va a la consola",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 845,
+     "viejo": "        this.sigrid.presentado = leido.presentado;\n",
+     "nuevo": "        this.sigrid.presentado = leido.presentado;\n        console.debug(leido.presentado);\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 2,
+     "tests_asesinos": [
+      "tests/test_f064_front.py::test_f064_r62_ni_consola_ni_almacenamiento_ni_url",
+      "tests/test_f040_front.py::test_f040_r55_ni_consola_ni_almacenamiento[sigrid_bandeja.js]"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S110",
+   "familia": "F9",
+   "mutante": "otra obra no descarta lo de la anterior",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 828,
+     "viejo": "        this.sigrid = estadoSigrid(nueva);\n",
+     "nuevo": "        this.sigrid.obra = nueva;\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R52, R61: el cambio de obra relee con la obra nueva y descarta lista, fichas y filtros"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S111",
+   "familia": "F9",
+   "mutante": "el error guarda el cuerpo del servicio",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 767,
+     "viejo": "      tipo: typeof e.tipo === \"string\" ? e.tipo : null,\n    };",
+     "nuevo": "      tipo: typeof e.tipo === \"string\" ? e.tipo : null,\n      cuerpo: e.cuerpo || e.detalle || e.message || null,\n    };"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": false,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": []
+    },
+    "pasada_2": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R61 (T6, S111): del error de Sigrid solo se guarda código, http y tipo"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "S112",
+   "familia": "F9",
+   "mutante": "lo leído en la URL",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 845,
+     "viejo": "        this.sigrid.presentado = leido.presentado;\n",
+     "nuevo": "        this.sigrid.presentado = leido.presentado;\n        if (typeof location !== \"undefined\") {\n          location.hash = String(leido.presentado && leido.presentado.obra);\n        }\n"
+    }
+   ],
+   "resultados": {
+    "pasada_1": {
+     "muerto": true,
+     "node_tests": 1264,
+     "node_fallos": 0,
+     "node_cancelados": 0,
+     "pytest_fallos": 1,
+     "tests_asesinos": [
+      "tests/test_f064_front.py::test_f064_r62_ni_consola_ni_almacenamiento_ni_url"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "E14",
+   "familia": "EQ",
+   "mutante": "S14 junto con S13 (cerrar y reabrir sin anular)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1087,
+     "viejo": "        this.sigrid.aprobarPendiente = null;\n        return cerrarDetalleOriginal.call(this);",
+     "nuevo": "        return cerrarDetalleOriginal.call(this);"
+    },
+    {
+     "linea": 1079,
+     "viejo": "        if (this.abierta !== incidenciaId) {\n          this.sigrid.aprobarPendiente = null;\n        }",
+     "nuevo": "        if (false) {\n          this.sigrid.aprobarPendiente = null;\n        }"
+    }
+   ],
+   "resultados": {
+    "demostracion": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 2,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: cerrar el detalle entre los dos clics anula el primero",
+      "f064 R58: otra fila entre los dos clics anula el primero"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "E15",
+   "familia": "EQ",
+   "mutante": "S15 junto con S14 y S13 (recargar, cerrar y reabrir sin anular)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1087,
+     "viejo": "        this.sigrid.aprobarPendiente = null;\n        return cerrarDetalleOriginal.call(this);",
+     "nuevo": "        return cerrarDetalleOriginal.call(this);"
+    },
+    {
+     "linea": 823,
+     "viejo": "        const nueva = String(obra || \"\").trim();\n        this.sigrid.aprobarPendiente = null;\n",
+     "nuevo": "        const nueva = String(obra || \"\").trim();\n"
+    },
+    {
+     "linea": 1078,
+     "viejo": "        if (this.abierta !== incidenciaId) {\n          this.sigrid.aprobarPendiente = null;\n        }",
+     "nuevo": "        if (false) {\n          this.sigrid.aprobarPendiente = null;\n        }"
+    }
+   ],
+   "resultados": {
+    "demostracion": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 3,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: cerrar el detalle entre los dos clics anula el primero",
+      "f064 R58: otra fila entre los dos clics anula el primero",
+      "f064 R58: recargar entre los dos clics anula el primero"
+     ]
+    }
+   },
+   "final": "muerto"
+  },
+  {
+   "id": "E18",
+   "familia": "EQ",
+   "mutante": "S18 junto con S17 (cambiar de vista sin anular)",
+   "fichero": "services/postventa-front/js/sigrid_bandeja.js",
+   "sustituciones": [
+    {
+     "linea": 1059,
+     "viejo": "p.fila === this.abierta && p.vista === this.sigrid.vista",
+     "nuevo": "p.fila === this.abierta"
+    },
+    {
+     "linea": 895,
+     "viejo": "        if (vista !== this.sigrid.vista) {\n          this.sigrid.aprobarPendiente = null;\n        }",
+     "nuevo": "        if (false) {\n          this.sigrid.aprobarPendiente = null;\n        }"
+    }
+   ],
+   "resultados": {
+    "demostracion": {
+     "muerto": true,
+     "node_tests": 1274,
+     "node_fallos": 1,
+     "node_cancelados": 0,
+     "pytest_fallos": 0,
+     "tests_asesinos": [
+      "f064 R58: otra vista entre los dos clics anula el primero"
+     ]
+    }
+   },
+   "final": "muerto (demostración ya innecesaria: S18 murió con su test)"
+  }
+ ]
+}

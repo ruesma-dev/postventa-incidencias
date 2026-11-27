@@ -150,11 +150,15 @@
   /** El grupo del panel de cada veredicto (P-1: `se_enlaza` va dentro de «va»). */
   const GRUPO_DE_VEREDICTO = { va: "va", se_enlaza: "va", ya_existe: "ya_existe", choca: "choca" };
 
-  /** Los criterios de una coincidencia de F-065 (`Criterio`). */
-  const TEXTO_CRITERIO = {
+  /**
+   * Los criterios de una coincidencia de F-065 (`Criterio`). F-064 los
+   * exporta (congelados) para que las líneas de hallazgo de la bandeja digan
+   * lo mismo que este panel sin copiarlos.
+   */
+  const TEXTO_CRITERIO = Object.freeze({
     misma_unidad_oficio_ubicacion: "misma unidad, oficio y ubicación",
     misma_unidad_descripcion_parecida: "misma unidad y descripción parecida",
-  };
+  });
 
   /** Los estados de un parte del ensayo (F-059 `EstadoEvento`) y del volcado. */
   const ETIQUETA_PARTE = {
@@ -1303,6 +1307,9 @@
     CAUSAS_ENSAYO_NO_VALIDO: CAUSAS_ENSAYO_NO_VALIDO,
     CODIGOS_DE_ERROR: CODIGOS_DE_ERROR,
     VEREDICTOS: VEREDICTOS,
+    // F-064 T2 · exportadas sin cambiar su conducta, para `js/sigrid_bandeja.js`.
+    TEXTO_CRITERIO: TEXTO_CRITERIO,
+    nombreDeUnidad: nombreDeUnidad,
     agruparSincronizacion: agruparSincronizacion,
     paraEnsayar: paraEnsayar,
     confirmadosDelTrozo: confirmadosDelTrozo,

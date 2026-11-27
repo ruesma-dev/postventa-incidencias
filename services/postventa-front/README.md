@@ -698,6 +698,54 @@ Reglas que no se ven a simple vista:
   también pregunta con una serie de ensayos o de volcados en marcha.
 - Ni el correo ni el `oid` van a la consola ni al almacenamiento.
 
+## Las reclamaciones de Sigrid en la bandeja (F-064)
+
+**Añadido el 2026-11-26 por F-064 (Bloques B1 y B2); se publica con su
+Bloque B4, siempre con `-SoloFront`.** Diseño: `specs/F-064-bandeja-con-sigrid/`.
+
+Vive en `bandeja.html`, entre el resumen de la obra y el panel de volcado
+(que no se mueve), **dentro del mismo componente** (`appRevision`): su estado
+cuelga de `sigrid` y sus métodos los añade `js/sigrid_bandeja.js`
+(`SigridBandeja.conPanel`), compuesto sobre el de volcado. Solo lee, y solo
+por `GET /api/revision/sigrid` (F-065) con `revisionSigrid` de `js/api.js`, la
+misma función que usa «Registrar»: ninguna función ni ruta nueva.
+
+- **Al cargar la obra** pide Sigrid **a la vez** que la bandeja, sin esperarla:
+  la lista y el panel de volcado salen aunque Sigrid tarde o falle. Una sola
+  vez y **sin reintento**; si falla, el panel lo dice y **«Volver a mirar
+  Sigrid»** es el reintento. Ni un filtro, ni «Ver más», ni una acción, ni
+  «Registrar» vuelven a leer Sigrid: solo ese botón y cambiar de obra.
+- **El panel** dice cuántas reclamaciones tiene Sigrid de la obra, por estado,
+  y cuántas incidencias de la bandeja chocan con ellas o tienen avisos.
+- **Tres vistas**: «Bandeja» (la lista de F-038 tal cual, con una línea por
+  hallazgo en cada tarjeta que choca), «Ya en Sigrid» (todas las reclamaciones,
+  de 100 en 100, con «N de M») y «Conflictos» (los pares incidencia ↔
+  reclamación, con su severidad, e «Ir a la incidencia» solo si está cargada).
+- **Los filtros** de «Ya en Sigrid» (estado, fechas, unidad, oficio, tipo,
+  persona, teléfono, correo, texto, volcadas desde el portal, con hallazgo) se
+  aplican en memoria, sin pedir nada: el texto, las personas y los correos, sin
+  tildes ni mayúsculas; el teléfono, solo por sus cifras. «Quitar filtros» los
+  devuelve todos.
+- **Aprobar con un conflicto.** El primer clic en «Aprobar» de una incidencia
+  que choca **no manda nada**: enseña el conflicto y el botón pasa a «Aprobar
+  a pesar del conflicto». El segundo clic, en la misma fila y la misma vista,
+  manda el cuerpo de siempre de F-038. Otra fila, otra vista, recargar o cerrar
+  el detalle lo anulan. Con solo avisos, o con Sigrid leyendo, sin leer o con
+  error, «Aprobar» va al primer clic y la tarjeta dice que no se han podido
+  mirar los conflictos.
+- **Tras una acción aceptada, un volcado o un ensayo con algo ya creado**, el
+  panel marca «Los conflictos pueden haber cambiado» y no relee: lo relee quien
+  pulse «Volver a mirar Sigrid». «Registrar» no la toca.
+
+**Datos personales.** Cada reclamación trae su `ficha` (propietario, quien
+reclama, contacto, sus teléfonos y correos, y los textos libres), porque se
+busca por ellos. El botón «Ficha» solo despliega lo que ya está en memoria,
+**sin ninguna petición**, con el aviso «Datos personales: no los copies fuera de Sigrid»; un campo vacío no se
+pinta. Nada de eso va a la consola, ni al almacenamiento del navegador, ni a la
+URL, ni a `innerHTML`: todo se pinta con `x-text`, y la página no tiene ningún
+`x-html`. El panel de volcado sigue sin guardar la `ficha`: `sigrid` y
+`volcado` no se mezclan. Los tests solo traen datos inventados.
+
 ## Lo que este front NO hace (a propósito)
 
 - **No guarda nada.** Ni `localStorage`, ni `sessionStorage`, ni `IndexedDB`,

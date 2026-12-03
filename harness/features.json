@@ -1121,8 +1121,10 @@
         "No se escribe nada en Sigrid",
         "bash harness/init.sh en verde"
       ],
-      "status": "human_review",
+      "status": "done",
       "spec_aprobada": "2026-11-26",
+      "ok_humano": "2026-12-03",
+      "fecha_cierre": "2026-12-03",
       "sdd": true,
       "rigor": "critico",
       "priority": 5,

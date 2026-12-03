@@ -1,21 +1,10 @@
 <!-- progress/current.md -->
 # Sesión activa
 
-> ## F-064 · OK del humano y merge a `dev` (líder, 2026-11-27)
-> OK de la PARADA 2 y aceptación escrita de S14, S15 y S16 como equivalentes («ok a todo», 2026-11-27; anotada en
-> `progress/mutacion_F-064.md` y `progress/review_F-064.md`). Mergeada en `dev`. Pendiente: T-B4 (el humano sube
-> `dev` y `azure-apps` y publica el front), T-B5 (el líder verifica la 0677 en solo lectura) y el cierre (`done`).
-
-> ## F-064 · `human_review` (líder, 2026-11-26)
-> B1, B2 y B3 hechos por el implementer y APROBADOS (`progress/review_F-064.md`; C-B3-1 resuelto en `f62f213`).
-> T7: `init.sh` en verde sobre `d5be510` (2202 / 1604 / 632). Pendiente del humano: la aceptación escrita de los
-> equivalentes S14, S15 y S16 (`progress/mutacion_F-064.md`) y el OK de la PARADA 2; después merge a `dev`, T-B4
-> (publicar el front) y T-B5 (verificar en la 0677). `azure-apps` `71aab54` sin push. El rojo intermitente de
-> `test_f059_r9_timeout…` (arnés, de tiempos, con carga) salió en dos de cinco pasadas; pasa solo.
-
-> ## F-064 · `in_progress` · spec aprobada por el humano el 2026-11-26 (líder)
-> Revisión contra `dev` del spec-author (`ec8fc71`, `progress/spec_F-064.md`) y R-1 = (a), R-2 = (a) decididas por el
-> humano (`ca58b8c`). Siguiente: Bloque B1 (T1, T2) al implementer; un bloque por encargo y parar.
+> ## F-064 · CERRADA y en `dev` (líder, 2026-12-03)
+> OK de la PARADA 2 y aceptación escrita de S14–S16 el 2026-11-27; merge a `dev` (`89fac64`, `init.sh` en verde sin
+> carga: 2201 / 1604 / 632); T-B4 publicada por el humano; T-B5 en solo lectura por el líder, siete puntos en verde
+> (detalle en `progress/history.md`). Pendiente del humano: push de `dev` con el commit de cierre.
 
 > ## F-066 al backlog y F-064 en revisión de spec (líder, 2026-11-26)
 > F-066 pasa de `blocked` a `pending` por decisión del humano («la f66 pasala a backlog»); su trabajo sigue en

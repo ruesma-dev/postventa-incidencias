@@ -3,13 +3,11 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **73 features**, 38 abiertas y 35 terminadas. Por columna: 1 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 0 en To do, 36 en Backlog y 35 en Done.
+Resumen: **73 features**, 37 abiertas y 36 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 0 en To do, 36 en Backlog y 36 en Done.
 
 ## Review
 
-| # | Feature | La tiene | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-064 | La bandeja enseña también las incidencias que ya están en Sigrid y los conflictos con lo importado | humano | 5 | critico | `feature/F-064-bandeja-con-sigrid` |
+_Nada esperando revisión._
 
 ## Blocked
 
@@ -74,6 +72,7 @@ _Nada comprometido._
 
 | # | Feature | Cierre | OK humano | Prioridad | Rigor |
 |---|---|---|---|---|---|
+| F-064 | La bandeja enseña también las incidencias que ya están en Sigrid y los conflictos con lo importado | 2026-12-03 | 2026-12-03 | 5 | critico |
 | F-040 | Volcar a Sigrid las incidencias aprobadas | 2026-11-25 | 2026-11-25 | 6 | critico |
 | F-013 | Futuro: mudar el archivo a la biblioteca de Posventa | sin fecha | sin anotar | 0 | critico |
 | F-049 | Las villas que crea el archivo, siempre con tres cifras (VILLA 008) | sin fecha | sin anotar | 0 | critico |
@@ -123,12 +122,6 @@ Alta del 2026-11-03 por decisión del humano. Hoy hay que escribir la obra con s
 estado **pendiente** · prioridad 4 · rigor `critico` · SDD sí · rama `feature/F-066-mudanza-posventa`
 
 Alta del 2026-10-26 por petición del humano. Las 16 remesas de su carpeta local «mover» (370 partes de una hoja, obra 0677) se archivaron con la ruta vieja: biblioteca del sitio de IT, carpeta plana Postventa/0677. Clasificación en solo lectura en progress/explore_mudanza_IT.md. Decisiones del humano (2026-10-26): (1) los 358 partes con traza archivado en IT se MUEVEN a la estructura de Posventa con la lógica completa del archivado de F-013 (obra / PARTES INCIDENCIAS / unidad / PARTES FIRMADOS), lista cerrada de huellas, no «todo IT»: los 42 de pruebas (2026-08-26 a 2026-09-18) se quedan; esto CAMBIA la decisión del 2026-09-22 de F-013 (requirements.md §8, «olvidar, pero no borrar»); (2) los 6 aptos sin archivar se archivan SIN cerrar en Sigrid; (3) los 4 no aptos (firma: casilla vacía) también, una vez aprobados por una persona en el front (F-026: el archivado exige parte aprobado). Cero escrituras en Sigrid en toda la feature; resolver el destino solo la lee. Reprocesar por el front no sirve: paso_archivo corta por la traza archivado (F-033). Graph no mueve entre bibliotecas: copiar, comprobar, y solo entonces borrar el origen. La traza se actualiza y conserva de dónde venía. Fuera: los 42 de pruebas, el escaneo doc0291… sin procesar (queda para el front) y cualquier cierre en Sigrid. Implementación después de cerrar F-038 (máximo una in_progress). SPEC APROBADA por el humano el 2026-10-26 («si»: Q-0, enmienda de F-033 R21, y Q-1 a Q-14 según la recomendación del spec-author; Q-14 sin decisión aparte, se aplica la recomendada). Spec: rama feature/F-066-mudanza-posventa (worktree postventa-f066, bf5405c), specs/F-066-mudanza-posventa/ e informe progress/spec_F-066.md con Q-0 a Q-14. Implementación después de F-038 (T0). El grupo A (T30) no depende de código y puede hacerse antes. DEVUELTA AL BACKLOG el 2026-11-26 por decisión del humano («la f66 pasala a backlog»), al cerrar F-040: pasa de blocked a pending. Lo hecho se conserva en la rama feature/F-066-mudanza-posventa: Bloque 1 y Bloque 2 (T4-T6, mutación 27/27) sin review; al retomarla, la rama trae dev, el implementer cierra su informe, review del Bloque 2 y después Bloque 3.
-
-### F-064 · La bandeja enseña también las incidencias que ya están en Sigrid y los conflictos con lo importado
-
-estado **en revisión humana** · spec aprobada el 2026-11-26 · prioridad 5 · rigor `critico` · SDD sí · rama `feature/F-064-bandeja-con-sigrid`
-
-Alta del 2026-10-20 por petición del humano: «en la bandeja de revisión deberán poder verse tanto las incidencias que queremos importar que salen del Excel, como las que ya hay en Sigrid y si hay conflictos entre ellas». Hoy la bandeja (F-036, F-056) solo compara lo importado consigo mismo (duplicada dentro de la bandeja) y no lee las reclamaciones de la obra en Sigrid. Decisión del humano (2026-10-20): ficha nueva, justo detrás de F-038 y antes de F-040; F-038 sigue como está. Probablemente se parte por el límite de servicio: backend (leer de sigrid-api, solo lectura, las reclamaciones tip 708 de la obra con su UPV, oficio, ubicación, estado y referencia; cruzarlas con la bandeja) y su parte en bandeja.html. Criterios de conflicto que apunta el humano: misma unidad, oficio y ubicación; y la fila del Excel que ya se volcó desde el portal (referencia PVI-). El resto se decide en la spec, con propuestas del spec-author sobre ejemplos reales de una obra. A decidir también: si un conflicto impide aprobar (motivo nuevo de no aprobable) o solo avisa, y cómo se ven en la lista las incidencias de Sigrid (solo lectura). Coste de la lectura: el listado ya es lento (F-061); medir. SPEC ESCRITA (spec-author, 2026-10-21, worktree postventa-f064, rama feature/F-064-bandeja-con-sigrid) y aprobada por el humano el 2026-10-21 con cambios: partida en F-065 (backend, va antes) y F-064 (la página); se leen TODAS las reclamaciones de la obra con filtros en pantalla; criterios: misma unidad+oficio+ubicación, misma unidad+descripción parecida y el emparejamiento PVI-; un conflicto avisa y pide segundo clic, no bloquea; los datos personales de la reclamación sí se muestran en la página (nunca en logs, repositorio ni tests). Depende de F-065. SPEC APROBADA por el humano el 2026-10-21 (con N-1 a N-3: una lectura con techo 500.000 y truncated → 409; descripción parecida por Jaccard 50 y 2 palabras; datos personales en una sola ruta, sin DNI ni credenciales de i-Sigrid), en la rama feature/F-064-bandeja-con-sigrid (worktree postventa-f064, e38f01b): specs/F-064-bandeja-con-sigrid/ y specs/F-065-revision-sigrid-backend/. Se trae a la rama de F-065 al empezar.
 
 ### F-067 · Registrar incidencias desde el PDF de repasos del cliente (backend): un PDF por unidad, casado de ubicaciones, prioridades y oficios, y fotos a SharePoint
 
@@ -339,6 +332,12 @@ DEUDA QUE SOBREVIVE AL CIERRE DE F-009 (2026-09-16). Dos scripts de infra/ NO AR
 estado **pendiente** · prioridad 150 · rigor `documental` · SDD no
 
 Alta del 2026-11-09 por decisión del humano, como mejora futura de baja prioridad, no relevante ahora. Cuando sigrid-api reparte una petición a una instancia nueva, la petición espera unos 3,5 s a que arranque y otros 0,75 s a su primera conexión SQL (medido el 2026-11-09 en App Insights de sigrid-api). Dejar una instancia siempre preparada quitaría esa espera para todos los clientes de sigrid-api. NO se hace en este repositorio: es un cambio de configuración del proyecto sigrid-api, con coste en Azure, que decide el humano. Aquí solo se anota.
+
+### F-064 · La bandeja enseña también las incidencias que ya están en Sigrid y los conflictos con lo importado
+
+estado **terminada** · cerrada el 2026-12-03 · spec aprobada el 2026-11-26 · OK del humano el 2026-12-03 · prioridad 5 · rigor `critico` · SDD sí · rama `feature/F-064-bandeja-con-sigrid`
+
+Alta del 2026-10-20 por petición del humano: «en la bandeja de revisión deberán poder verse tanto las incidencias que queremos importar que salen del Excel, como las que ya hay en Sigrid y si hay conflictos entre ellas». Hoy la bandeja (F-036, F-056) solo compara lo importado consigo mismo (duplicada dentro de la bandeja) y no lee las reclamaciones de la obra en Sigrid. Decisión del humano (2026-10-20): ficha nueva, justo detrás de F-038 y antes de F-040; F-038 sigue como está. Probablemente se parte por el límite de servicio: backend (leer de sigrid-api, solo lectura, las reclamaciones tip 708 de la obra con su UPV, oficio, ubicación, estado y referencia; cruzarlas con la bandeja) y su parte en bandeja.html. Criterios de conflicto que apunta el humano: misma unidad, oficio y ubicación; y la fila del Excel que ya se volcó desde el portal (referencia PVI-). El resto se decide en la spec, con propuestas del spec-author sobre ejemplos reales de una obra. A decidir también: si un conflicto impide aprobar (motivo nuevo de no aprobable) o solo avisa, y cómo se ven en la lista las incidencias de Sigrid (solo lectura). Coste de la lectura: el listado ya es lento (F-061); medir. SPEC ESCRITA (spec-author, 2026-10-21, worktree postventa-f064, rama feature/F-064-bandeja-con-sigrid) y aprobada por el humano el 2026-10-21 con cambios: partida en F-065 (backend, va antes) y F-064 (la página); se leen TODAS las reclamaciones de la obra con filtros en pantalla; criterios: misma unidad+oficio+ubicación, misma unidad+descripción parecida y el emparejamiento PVI-; un conflicto avisa y pide segundo clic, no bloquea; los datos personales de la reclamación sí se muestran en la página (nunca en logs, repositorio ni tests). Depende de F-065. SPEC APROBADA por el humano el 2026-10-21 (con N-1 a N-3: una lectura con techo 500.000 y truncated → 409; descripción parecida por Jaccard 50 y 2 palabras; datos personales en una sola ruta, sin DNI ni credenciales de i-Sigrid), en la rama feature/F-064-bandeja-con-sigrid (worktree postventa-f064, e38f01b): specs/F-064-bandeja-con-sigrid/ y specs/F-065-revision-sigrid-backend/. Se trae a la rama de F-065 al empezar.
 
 ### F-040 · Volcar a Sigrid las incidencias aprobadas
 

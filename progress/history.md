@@ -2471,3 +2471,43 @@ Deuda declarada al cerrar:
 - Restos menores para F-039/F-041: notas «la forma exacta la fija F-040» en `js/maqueta_datos.js` y las reglas
   `[data-estado="previsto"…]` de `css/portal.css`.
 - La copia de `azure-apps` arrastra divergencias ajenas a F-040 en la fila de F-072: que las refresque F-072.
+
+## F-064 · La bandeja enseña también lo que ya está en Sigrid y los conflictos — CERRADA el 2026-12-03
+
+**Cerrada.** Rama `feature/F-064-bandeja-con-sigrid`. Tres bloques aprobados (`progress/review_F-064.md`); la review
+final salió RECHAZADA una vez por C-B3-1 (el catálogo exacto de la mutación sin versionar) y APROBADA tras `f62f213`.
+OK de la PARADA 2 y aceptación escrita de los equivalentes S14, S15 y S16 el 2026-11-27. En `dev` en `89fac64`.
+
+Qué queda: en `bandeja.html`, el panel «Sigrid» (`js/sigrid_bandeja.js`, compuesto sobre `revision.js` y `volcado.js`)
+lee una vez `revisionSigrid(obra)` sin frenar la bandeja ni el volcado y sin reintentos (R-2 a). Vistas «Bandeja»,
+«Ya en Sigrid» (filtros de R55, ficha con aviso de datos personales y sin peticiones) y «Conflictos». Cada tarjeta dice
+si choca con Sigrid, y aprobar una que choca pide un segundo clic («Aprobar a pesar del conflicto»). Tras un volcado o
+un ensayo idempotente avisa de que los conflictos pueden haber cambiado, sin releer (R-1 a). No escribe en Sigrid ni
+toca el backend.
+
+Evidencias: `init.sh` en verde sobre `dev` (2201 / 1604 / 632); JS del front 1264/1264; mutación a mano 118 mutantes,
+115 muertos y 3 equivalentes aceptados (`progress/mutacion_F-064.md`, catálogo en `mutacion_F-064_catalogo.json`).
+T-B5 en producción, en solo lectura y sin «Registrar», ensayo ni volcado:
+(1) 0677: la lectura de Sigrid sale antes que la de la bandeja; el panel (1569 reclamaciones, 34 incidencias con
+conflicto y 2 con avisos) cuadra con el `resumen` de la API; (2) «Ya en Sigrid» 1569 de 1569, «Pendiente» deja 150 (=
+PTE) y «Quitar filtros» lo devuelve; (3) persona y teléfono reducen el «N de M»; la ficha sale con el aviso y sin
+peticiones; (4) una tarjeta con conflicto enseña «Choca con …»; un clic en «Aprobar» no hizo ninguna petición y el
+botón pasó a «Aprobar a pesar del conflicto»; sin segundo clic; (5) con la lectura de Sigrid fallando al cargar
+(simulada en el navegador), la bandeja lista y abre el detalle, el volcado lee su estado y el panel dice que no ha
+podido mirar; «Volver a mirar Sigrid» lo recupera; (6) 0626: `RS26.10/0074` («No procede») y `RS26.11/0091` salen
+«Volcada desde el portal»; (7) nada en el almacenamiento del navegador ni cookies con `oid`; en la consola, solo las
+trazas saneadas de F-007.
+
+Lo que enseñó:
+
+- **El catálogo exacto de una mutación a mano se versiona en `progress/`**: sin él la review no puede reproducirla
+  (C-B3-1). Propuesta pendiente para `implementer.md` y `arnes-base`.
+- **El front guarda su `fetch` al arrancar** (`api.js`, `fetch.bind`): parchear `window.fetch` después no intercepta
+  nada. Para simular un fallo hay que parchearlo antes de que corran los scripts.
+- **`test_f059_r9_timeout…` del arnés falla con el equipo cargado** por otros proyectos; con el equipo libre pasa.
+
+Deuda declarada al cerrar:
+
+- Observaciones del reviewer sin arreglar: C-B1-3, C-B1-4, C-B1-5, C-B2-2 (los `.js` sin `?v=`: una caché vieja puede
+  durar tras publicar), C-B2-4, C-B3-2 (la fila de F-072 en `docs/INTEGRACION.md` §8 dice «sin desplegar») y C-B3-3.
+- Un `.gitattributes` que fije LF en el front y CRLF en los `.ps1` (hoy el índice los lleva en LF).
